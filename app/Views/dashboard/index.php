@@ -17,13 +17,14 @@
                 <div style="display: flex; gap: 8px; align-items: center;">
                     <button type="button" id="btn-hoje-agenda" class="btn btn-secondary" onclick="irParaHoje()" style="font-size: 11px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;" title="Retornar para hoje">
                         <i class="fa-solid fa-calendar-day"></i>
-                        <span>Hoje</span>
-                        <span id="badge-total-hoje" class="badge" style="background: var(--color-primary); color: #fff; font-size: 10px; padding: 2px 7px; border-radius: 12px; font-weight: 700;">
-                            <?= $totalAgendadosHoje ?? 0 ?>
-                        </span>
+                        <span>Hoje (<span id="badge-total-hoje"><?= $totalAgendadosHoje ?? 0 ?></span>)</span>
                     </button>
-                    <?php if (!$isTecnico): ?>
-                        <a href="<?= BASE_URL ?>/veiculos" class="btn btn-primary" style="font-size: 11px; padding: 6px 12px;">
+                    <?php if (\app\Models\PerfilAcesso::can('veiculos.criar')): ?>
+                        <a href="<?= BASE_URL ?>/veiculos/novo" class="btn btn-primary" style="font-size: 11px; padding: 6px 12px;">
+                            <i class="fa-solid fa-plus"></i> Novo Agendamento
+                        </a>
+                    <?php elseif (\app\Models\PerfilAcesso::can('servicos.criar')): ?>
+                        <a href="<?= BASE_URL ?>/vistorias/nova" class="btn btn-primary" style="font-size: 11px; padding: 6px 12px;">
                             <i class="fa-solid fa-plus"></i> Novo Agendamento
                         </a>
                     <?php endif; ?>
@@ -118,7 +119,7 @@
     <div id="section-veiculos" class="detail-section" style="display: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px;">
             <h3 style="margin: 0;">Catálogo de Veículos</h3>
-            <?php if (in_array($_SESSION['user_profile'], ['Administrador', 'Gerente', 'Supervisor'])): ?>
+            <?php if (\app\Models\PerfilAcesso::can('veiculos.criar')): ?>
                 <a href="<?= BASE_URL ?>/veiculos/novo" class="btn btn-primary" style="padding: 10px 20px;"><i class="fa-solid fa-plus"></i> Novo Veículo</a>
             <?php endif; ?>
         </div>
@@ -151,7 +152,7 @@
                         <td><?= htmlspecialchars($v['fabricante'] . ' ' . $v['modelo']) ?></td>
                         <td>
                             <?php if (!empty($v['tipo_reparo'])): ?>
-                                <span class="badge" style="background: var(--color-primary-dark); font-size: 10px;"><?= htmlspecialchars($v['tipo_reparo']) ?></span>
+                                <span class="badge" style="color: var(--color-primary-dark); font-size: 11px;"><?= htmlspecialchars($v['tipo_reparo']) ?></span>
                                 <?php if (!empty($v['classificacao_vidro'])): ?>
                                     <small style="display: block; color: var(--color-mid); font-size: 11px;"><?= htmlspecialchars($v['classificacao_vidro']) ?></small>
                                 <?php endif; ?>
@@ -170,8 +171,10 @@
                         </td>
                         <td>
                             <a href="<?= BASE_URL ?>/veiculos/visualizar/<?= $v['id'] ?>" class="btn btn-secondary" style="padding: 6px 12px; font-size: 11px;" title="Histórico"><i class="fa-solid fa-eye"></i></a>
-                            <?php if (in_array($_SESSION['user_profile'], ['Administrador', 'Gerente', 'Supervisor'])): ?>
+                            <?php if (\app\Models\PerfilAcesso::can('veiculos.editar')): ?>
                                 <a href="<?= BASE_URL ?>/veiculos/editar/<?= $v['id'] ?>" class="btn btn-primary" style="padding: 6px 12px; font-size: 11px;" title="Editar"><i class="fa-solid fa-edit"></i></a>
+                            <?php endif; ?>
+                            <?php if (\app\Models\PerfilAcesso::can('veiculos.status')): ?>
                                 <?php if (!empty($v['ativo'])): ?>
                                     <a href="<?= BASE_URL ?>/veiculos/desativar/<?= $v['id'] ?>" class="btn btn-danger" style="padding: 6px 12px; font-size: 11px;" onclick="return confirm('Deseja desativar este veículo?')" title="Desativar"><i class="fa-solid fa-ban"></i></a>
                                 <?php else: ?>
@@ -190,7 +193,7 @@
     <div id="section-andamento" class="detail-section" style="display: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px;">
             <h3 style="margin: 0;">Serviços Em Andamento</h3>
-            <?php if (!$isTecnico): ?>
+            <?php if (\app\Models\PerfilAcesso::can('servicos.criar')): ?>
                 <a href="<?= BASE_URL ?>/vistorias/nova" class="btn btn-primary" style="padding: 10px 20px;"><i class="fa-solid fa-plus"></i> Iniciar Serviço</a>
             <?php endif; ?>
         </div>
@@ -220,9 +223,13 @@
                         </td>
                         <td><?= htmlspecialchars($v['nome_tecnico'] ?? '-') ?></td>
                         <td><?= date('d/m/Y H:i', strtotime($v['data_inicio'])) ?></td>
-                        <td><span class="badge" style="background: var(--color-warning);">Em Andamento</span></td>
+                        <td><span class="badge" style="color: var(--color-warning-text);">Em Andamento</span></td>
                         <td>
-                            <a href="<?= BASE_URL ?>/vistorias/executar/<?= $v['id'] ?>" class="btn btn-primary" style="padding: 6px 12px; font-size: 11px;"><i class="fa-solid fa-play"></i> Continuar Serviço</a>
+                            <?php if (\app\Models\PerfilAcesso::can('servicos.executar')): ?>
+                                <a href="<?= BASE_URL ?>/vistorias/executar/<?= $v['id'] ?>" class="btn btn-primary" style="padding: 6px 12px; font-size: 11px;"><i class="fa-solid fa-play"></i> Continuar Serviço</a>
+                            <?php else: ?>
+                                <span style="color: var(--color-mid); font-size: 11px;">Somente leitura</span>
+                            <?php endif; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -262,9 +269,13 @@
                         </td>
                         <td><?= htmlspecialchars($v['nome_tecnico'] ?? '-') ?></td>
                         <td><?= date('d/m/Y H:i', strtotime($v['data_fim'])) ?></td>
-                        <td><span class="badge" style="background: var(--color-success);">Concluído</span></td>
+                        <td><span class="badge" style="color: var(--color-success-text);">Concluído</span></td>
                         <td>
-                            <a href="<?= BASE_URL ?>/vistorias/pdf/<?= $v['id'] ?>" class="btn btn-success" style="padding: 6px 12px; font-size: 11px;"><i class="fa-solid fa-file-pdf"></i> Download PDF</a>
+                            <?php if (\app\Models\PerfilAcesso::can('servicos.pdf')): ?>
+                                <a href="<?= BASE_URL ?>/vistorias/pdf/<?= $v['id'] ?>" class="btn btn-success" style="padding: 6px 12px; font-size: 11px;"><i class="fa-solid fa-file-pdf"></i> Download PDF</a>
+                            <?php else: ?>
+                                <span style="color: var(--color-mid); font-size: 11px;">-</span>
+                            <?php endif; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -300,7 +311,7 @@
                         <td><?= htmlspecialchars($v['nome_tecnico'] ?? '-') ?></td>
                         <td><?= date('d/m/Y H:i', strtotime($v['data_inicio'])) ?></td>
                         <td>
-                            <span class="badge" style="background: var(--color-danger);" title="<?= htmlspecialchars($v['motivo_cancelamento'] ?? '') ?>">Cancelado</span>
+                            <span class="badge" style="color: var(--color-danger);" title="<?= htmlspecialchars($v['motivo_cancelamento'] ?? '') ?>">Cancelado</span>
                             <?php if (!empty($v['motivo_cancelamento'])): ?>
                                 <small style="display: block; color: var(--color-mid); font-style: italic; margin-top: 3px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($v['motivo_cancelamento']) ?>">
                                     Motivo: <?= htmlspecialchars($v['motivo_cancelamento']) ?>
@@ -555,6 +566,8 @@
 // Dados recebidos do Backend
 const todosServicos = <?= json_encode($todosServicos, JSON_UNESCAPED_UNICODE) ?> || [];
 const isTecnico = <?= $isTecnico ? 'true' : 'false' ?>;
+const canExecutarServico = <?= \app\Models\PerfilAcesso::can('servicos.executar') ? 'true' : 'false' ?>;
+const canPdfServico = <?= \app\Models\PerfilAcesso::can('servicos.pdf') ? 'true' : 'false' ?>;
 const baseUrl = '<?= BASE_URL ?>';
 const hojeStr = '<?= $dataHoje ?>';
 
@@ -662,27 +675,33 @@ function renderScheduledList(dateStr) {
 
         const status = item.status || 'Agendado';
         if (status === 'Agendado') {
-            statusBadge = `<span class="badge" style="background: var(--color-primary);">Agendado</span>`;
-            actionBtn = `<a href="${baseUrl}/vistorias/iniciar/${item.id}" class="btn btn-primary" style="padding: 6px 12px; font-size: 11px; white-space: nowrap;"><i class="fa-solid fa-play"></i> Iniciar</a>`;
+            statusBadge = `<span class="badge" style="color: var(--color-primary);">Agendado</span>`;
+            actionBtn = canExecutarServico
+                ? `<a href="${baseUrl}/vistorias/iniciar/${item.id}" class="btn btn-primary" style="padding: 6px 12px; font-size: 11px; white-space: nowrap;"><i class="fa-solid fa-play"></i> Iniciar</a>`
+                : `<span style="font-size: 11px; color: var(--color-mid);">Agendado</span>`;
         } else if (status === 'Em Andamento') {
-            statusBadge = `<span class="badge" style="background: var(--color-warning);">Em Andamento</span>`;
-            actionBtn = `<a href="${baseUrl}/vistorias/executar/${item.id}" class="btn btn-primary" style="padding: 6px 12px; font-size: 11px; background: var(--color-warning); border-color: var(--color-warning); white-space: nowrap;"><i class="fa-solid fa-wrench"></i> Continuar</a>`;
+            statusBadge = `<span class="badge" style="color: var(--color-warning-text);">Em Andamento</span>`;
+            actionBtn = canExecutarServico
+                ? `<a href="${baseUrl}/vistorias/executar/${item.id}" class="btn btn-primary" style="padding: 6px 12px; font-size: 11px; background: var(--color-warning); border-color: var(--color-warning); white-space: nowrap;"><i class="fa-solid fa-wrench"></i> Continuar</a>`
+                : `<span style="font-size: 11px; color: var(--color-warning-text); font-weight: 600;">Em execução</span>`;
         } else if (status === 'Concluído') {
-            statusBadge = `<span class="badge" style="background: var(--color-success);">Concluído</span>`;
-            actionBtn = `<a href="${baseUrl}/vistorias/pdf/${item.id}" class="btn btn-success" style="padding: 6px 12px; font-size: 11px; white-space: nowrap;"><i class="fa-solid fa-file-pdf"></i> Laudo PDF</a>`;
+            statusBadge = `<span class="badge" style="color: var(--color-success-text);">Concluído</span>`;
+            actionBtn = canPdfServico
+                ? `<a href="${baseUrl}/vistorias/pdf/${item.id}" class="btn btn-success" style="padding: 6px 12px; font-size: 11px; white-space: nowrap;"><i class="fa-solid fa-file-pdf"></i> Laudo PDF</a>`
+                : `<span style="font-size: 11px; color: var(--color-primary); font-weight: 600;">Concluído</span>`;
         } else if (status === 'Cancelado') {
-            statusBadge = `<span class="badge" style="background: var(--color-danger);">Cancelado</span>`;
+            statusBadge = `<span class="badge" style="color: var(--color-danger);">Cancelado</span>`;
             actionBtn = `<span style="font-size: 11px; color: var(--color-danger); font-weight: 600;"><i class="fa-solid fa-ban"></i> Cancelado</span>`;
         }
 
         const motivoTag = item.motivo_servico 
-            ? `<span class="badge" style="background: var(--color-dark-mid); font-size: 9px; margin-left: 4px;">${escapeHtml(item.motivo_servico)}</span>` 
+            ? `<span style="color: var(--color-border); margin: 0 5px;">•</span><span class="badge" style="color: var(--color-dark-mid); font-size: 10px;">${escapeHtml(item.motivo_servico)}</span>` 
             : '';
 
         const localServ = item.local_servico === 'Externo' ? 'Externo' : 'Interno';
         const localBadge = localServ === 'Externo'
-            ? `<span class="badge" style="background: #0277BD; font-size: 9px; margin-left: 4px;"><i class="fa-solid fa-house-user"></i> Externo</span>`
-            : `<span class="badge" style="background: #035A38; font-size: 9px; margin-left: 4px;"><i class="fa-solid fa-store"></i> Interno</span>`;
+            ? `<span style="color: var(--color-border); margin: 0 5px;">•</span><span class="badge" style="color: #0277BD; font-size: 10px;"><i class="fa-solid fa-house-user"></i> Externo</span>`
+            : `<span style="color: var(--color-border); margin: 0 5px;">•</span><span class="badge" style="color: #035A38; font-size: 10px;"><i class="fa-solid fa-store"></i> Interno</span>`;
 
         const endTime = getServiceEndTime(item);
         const duracaoTxt = formatDuracao(item.duracao_minutos);
@@ -699,7 +718,8 @@ function renderScheduledList(dateStr) {
                 </div>
                 <div class="agenda-card-body">
                     <div class="vehicle-title">
-                        <span class="badge" style="background: var(--color-primary-dark); font-size: 10px; margin-right: 4px;">${escapeHtml(item.placa)}</span>
+                        <span class="badge" style="color: var(--color-primary-dark); font-size: 12px;">${escapeHtml(item.placa)}</span>
+                        <span style="color: var(--color-border); margin: 0 4px;">•</span>
                         ${escapeHtml(item.fabricante || '')} ${escapeHtml(item.modelo || '')}
                         ${localBadge}
                         ${motivoTag}
@@ -710,7 +730,7 @@ function renderScheduledList(dateStr) {
                     </div>
                     <div class="tech-info">
                         <i class="fa-solid fa-user-gear"></i> Técnico: ${escapeHtml(item.nome_tecnico || 'Não atribuído')}
-                        <span style="margin-left: 8px;">${statusBadge}</span>
+                        <span style="color: var(--color-border); margin: 0 6px;">•</span>${statusBadge}
                     </div>
                 </div>
                 <div style="text-align: right;">

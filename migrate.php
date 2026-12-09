@@ -48,6 +48,182 @@ function indexExists(PDO $pdo, string $table, string $indexName): bool {
 
 $applied = 0;
 
+if (!tableExists($pdo, 'perfis_acesso')) {
+    $pdo->exec("
+        CREATE TABLE perfis_acesso (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            nome VARCHAR(100) NOT NULL,
+            descricao VARCHAR(255) NULL,
+            is_sistema TINYINT(1) NOT NULL DEFAULT 0,
+            is_admin_master TINYINT(1) NOT NULL DEFAULT 0,
+            ativo TINYINT(1) NOT NULL DEFAULT 1,
+            data_criacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            data_alteracao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uk_perfis_acesso_nome (nome),
+            INDEX idx_perfis_acesso_ativo (ativo)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    echo "[OK] Tabela perfis_acesso criada.\n";
+    $applied++;
+}
+
+if (!tableExists($pdo, 'perfil_permissoes')) {
+    $pdo->exec("
+        CREATE TABLE perfil_permissoes (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            perfil_id INT NOT NULL,
+            permissao VARCHAR(80) NOT NULL,
+            UNIQUE KEY uk_perfil_permissao (perfil_id, permissao),
+            INDEX idx_perfil_permissoes_perm (permissao),
+            CONSTRAINT fk_perfil_permissoes_perfil
+                FOREIGN KEY (perfil_id) REFERENCES perfis_acesso(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    echo "[OK] Tabela perfil_permissoes criada.\n";
+    $applied++;
+}
+
+// Seed idempotente dos 4 perfis padrão e suas permissões iniciais
+$defaultProfiles = [
+    [
+        'nome' => 'Administrador',
+        'descricao' => 'Acesso total ao sistema, gestão de usuários e personalização de perfis de acesso.',
+        'is_sistema' => 1,
+        'is_admin_master' => 1,
+        'permissoes' => [
+            'dashboard.ver', 'dashboard.visao_geral',
+            'servicos.ver_proprios', 'servicos.ver_todos', 'servicos.criar', 'servicos.executar', 'servicos.cancelar', 'servicos.pdf',
+            'veiculos.ver', 'veiculos.criar', 'veiculos.editar', 'veiculos.status', 'veiculos.novo_servico',
+            'itens.ver', 'itens.criar', 'itens.editar', 'itens.status',
+            'faixas.ver', 'faixas.criar', 'faixas.editar', 'faixas.status',
+            'usuarios.ver', 'usuarios.criar', 'usuarios.editar', 'usuarios.status', 'usuarios.gerenciar_admin',
+            'perfis.gerenciar',
+            'empresa.gerenciar',
+        ],
+    ],
+    [
+        'nome' => 'Gerente',
+        'descricao' => 'Gestão operacional completa e administração de supervisores e técnicos.',
+        'is_sistema' => 1,
+        'is_admin_master' => 0,
+        'permissoes' => [
+            'dashboard.ver', 'dashboard.visao_geral',
+            'servicos.ver_proprios', 'servicos.ver_todos', 'servicos.criar', 'servicos.executar', 'servicos.cancelar', 'servicos.pdf',
+            'veiculos.ver', 'veiculos.criar', 'veiculos.editar', 'veiculos.status', 'veiculos.novo_servico',
+            'itens.ver', 'itens.criar', 'itens.editar', 'itens.status',
+            'faixas.ver', 'faixas.criar', 'faixas.editar', 'faixas.status',
+            'usuarios.ver', 'usuarios.criar', 'usuarios.editar', 'usuarios.status',
+        ],
+    ],
+    [
+        'nome' => 'Supervisor',
+        'descricao' => 'Gestão de veículos, agendamentos, serviços, itens de serviço e faixas de horas.',
+        'is_sistema' => 1,
+        'is_admin_master' => 0,
+        'permissoes' => [
+            'dashboard.ver', 'dashboard.visao_geral',
+            'servicos.ver_proprios', 'servicos.ver_todos', 'servicos.criar', 'servicos.executar', 'servicos.cancelar', 'servicos.pdf',
+            'veiculos.ver', 'veiculos.criar', 'veiculos.editar', 'veiculos.status', 'veiculos.novo_servico',
+            'itens.ver', 'itens.criar', 'itens.editar', 'itens.status',
+            'faixas.ver', 'faixas.criar', 'faixas.editar', 'faixas.status',
+        ],
+    ],
+    [
+        'nome' => 'Técnico',
+        'descricao' => 'Execução de serviços em campo vinculados à sua escala e faixa de horas.',
+        'is_sistema' => 1,
+        'is_admin_master' => 0,
+        'permissoes' => [
+            'dashboard.ver',
+            'servicos.ver_proprios', 'servicos.executar', 'servicos.cancelar', 'servicos.pdf', 'servicos.atuar_tecnico',
+        ],
+    ],
+];
+
+$stmtFindPerfil = $pdo->prepare("SELECT id FROM perfis_acesso WHERE nome = :nome LIMIT 1");
+$stmtInsPerfil = $pdo->prepare("INSERT INTO perfis_acesso (nome, descricao, is_sistema, is_admin_master, ativo) VALUES (:nome, :desc, :sis, :master, 1)");
+$stmtInsPerm = $pdo->prepare("INSERT IGNORE INTO perfil_permissoes (perfil_id, permissao) VALUES (:pid, :perm)");
+
+foreach ($defaultProfiles as $dp) {
+    $stmtFindPerfil->execute([':nome' => $dp['nome']]);
+    $existingId = $stmtFindPerfil->fetchColumn();
+    if (!$existingId) {
+        $stmtInsPerfil->execute([
+            ':nome' => $dp['nome'],
+            ':desc' => $dp['descricao'],
+            ':sis' => $dp['is_sistema'],
+            ':master' => $dp['is_admin_master'],
+        ]);
+        $pid = (int)$pdo->lastInsertId();
+        foreach ($dp['permissoes'] as $perm) {
+            $stmtInsPerm->execute([':pid' => $pid, ':perm' => $perm]);
+        }
+        echo "[OK] Perfil padrão '{$dp['nome']}' criado com " . count($dp['permissoes']) . " permissões.\n";
+        $applied++;
+    }
+}
+
+// Garante permissão empresa.gerenciar no perfil Administrador master existente
+$adminMasterId = $pdo->query("SELECT id FROM perfis_acesso WHERE is_admin_master = 1 LIMIT 1")->fetchColumn();
+if ($adminMasterId) {
+    $stmtCheckEmpPerm = $pdo->prepare("SELECT COUNT(*) FROM perfil_permissoes WHERE perfil_id = :pid AND permissao = 'empresa.gerenciar'");
+    $stmtCheckEmpPerm->execute([':pid' => (int)$adminMasterId]);
+    if ((int)$stmtCheckEmpPerm->fetchColumn() === 0) {
+        $stmtInsPerm->execute([':pid' => (int)$adminMasterId, ':perm' => 'empresa.gerenciar']);
+        echo "[OK] Permissão 'empresa.gerenciar' concedida ao Administrador.\n";
+        $applied++;
+    }
+}
+
+if (!tableExists($pdo, 'empresa_config')) {
+    $pdo->exec("
+        CREATE TABLE empresa_config (
+            id INT PRIMARY KEY DEFAULT 1,
+            nome_empresa VARCHAR(150) NULL,
+            ignorar_nome TINYINT(1) NOT NULL DEFAULT 0,
+            logo_path VARCHAR(255) NULL,
+            ignorar_logo TINYINT(1) NOT NULL DEFAULT 0,
+            cnpj VARCHAR(30) NULL,
+            ignorar_cnpj TINYINT(1) NOT NULL DEFAULT 0,
+            endereco VARCHAR(255) NULL,
+            google_maps_url VARCHAR(500) NULL,
+            ignorar_endereco TINYINT(1) NOT NULL DEFAULT 0,
+            instagram_url VARCHAR(255) NULL,
+            ignorar_instagram TINYINT(1) NOT NULL DEFAULT 0,
+            facebook_url VARCHAR(255) NULL,
+            ignorar_facebook TINYINT(1) NOT NULL DEFAULT 0,
+            whatsapp_url VARCHAR(255) NULL,
+            ignorar_whatsapp TINYINT(1) NOT NULL DEFAULT 0,
+            linkedin_url VARCHAR(255) NULL,
+            ignorar_linkedin TINYINT(1) NOT NULL DEFAULT 0,
+            youtube_url VARCHAR(255) NULL,
+            ignorar_youtube TINYINT(1) NOT NULL DEFAULT 0,
+            site_url VARCHAR(255) NULL,
+            ignorar_site TINYINT(1) NOT NULL DEFAULT 0,
+            login_bg_intervalo INT NOT NULL DEFAULT 10,
+            ignorar_bg_login TINYINT(1) NOT NULL DEFAULT 0,
+            data_alteracao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    $pdo->exec("INSERT IGNORE INTO empresa_config (id, login_bg_intervalo) VALUES (1, 10)");
+    echo "[OK] Tabela empresa_config criada.\n";
+    $applied++;
+}
+
+if (!tableExists($pdo, 'empresa_login_imagens')) {
+    $pdo->exec("
+        CREATE TABLE empresa_login_imagens (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            caminho_arquivo VARCHAR(255) NOT NULL,
+            ordem INT NOT NULL DEFAULT 0,
+            data_criacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_empresa_login_imagens_ordem (ordem, id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+    echo "[OK] Tabela empresa_login_imagens criada.\n";
+    $applied++;
+}
+
 if (!tableExists($pdo, 'faixas_horas')) {
     $pdo->exec("
         CREATE TABLE faixas_horas (
@@ -131,7 +307,8 @@ if (!tableExists($pdo, 'faixas_horas_blocos')) {
 }
 
 $columnMigrations = [
-    ['usuarios', 'faixa_horas_id', "ALTER TABLE usuarios ADD COLUMN faixa_horas_id INT NULL AFTER perfil_acesso"],
+    ['usuarios', 'perfil_id', "ALTER TABLE usuarios ADD COLUMN perfil_id INT NULL AFTER perfil_acesso"],
+    ['usuarios', 'faixa_horas_id', "ALTER TABLE usuarios ADD COLUMN faixa_horas_id INT NULL AFTER perfil_id"],
     ['vistorias', 'motivo_cancelamento', "ALTER TABLE vistorias ADD COLUMN motivo_cancelamento TEXT NULL AFTER assinatura_digital"],
     ['vistorias', 'data_agendamento', "ALTER TABLE vistorias ADD COLUMN data_agendamento DATETIME NULL AFTER tecnico_id"],
     ['vistorias', 'motivo_servico', "ALTER TABLE vistorias ADD COLUMN motivo_servico VARCHAR(50) NOT NULL DEFAULT 'Primeiro Serviço' AFTER status"],
@@ -188,6 +365,41 @@ if ($backfilled > 0) {
     $applied++;
 }
 
+// Converte usuarios.perfil_acesso de ENUM para VARCHAR(100) para suportar perfis personalizados
+$perfilCol = $pdo->query("SHOW COLUMNS FROM usuarios LIKE 'perfil_acesso'")->fetch();
+if ($perfilCol && stripos($perfilCol['Type'], 'enum') !== false) {
+    $pdo->exec("ALTER TABLE usuarios MODIFY COLUMN perfil_acesso VARCHAR(100) NOT NULL");
+    echo "[OK] Coluna usuarios.perfil_acesso convertida para VARCHAR(100).\n";
+    $applied++;
+}
+
+// Backfill de usuarios.perfil_id baseado no nome do perfil_acesso
+$backfilledUsers = $pdo->exec("
+    UPDATE usuarios u
+    JOIN perfis_acesso p ON p.nome = u.perfil_acesso
+    SET u.perfil_id = p.id
+    WHERE u.perfil_id IS NULL
+");
+if ($backfilledUsers > 0) {
+    echo "[OK] {$backfilledUsers} usuário(s) vinculado(s) à tabela perfis_acesso.\n";
+    $applied++;
+}
+
+// Garante FK de usuarios.perfil_id
+$fkUserPerfilCheck = $pdo->prepare("
+    SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'usuarios'
+      AND COLUMN_NAME = 'perfil_id'
+      AND REFERENCED_TABLE_NAME = 'perfis_acesso'
+");
+$fkUserPerfilCheck->execute();
+if ((int)$fkUserPerfilCheck->fetchColumn() === 0) {
+    $pdo->exec("ALTER TABLE usuarios ADD CONSTRAINT fk_usuarios_perfil FOREIGN KEY (perfil_id) REFERENCES perfis_acesso(id) ON DELETE SET NULL");
+    echo "[OK] Foreign key fk_usuarios_perfil criada.\n";
+    $applied++;
+}
+
 // Garante FK de usuarios.faixa_horas_id caso ainda não exista
 $fkUserFaixaCheck = $pdo->prepare("
     SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE
@@ -204,6 +416,7 @@ if ((int)$fkUserFaixaCheck->fetchColumn() === 0) {
 }
 
 $indexMigrations = [
+    ['usuarios', 'idx_usuarios_perfil_id', "ALTER TABLE usuarios ADD INDEX idx_usuarios_perfil_id (perfil_id)"],
     ['usuarios', 'idx_usuarios_faixa_horas', "ALTER TABLE usuarios ADD INDEX idx_usuarios_faixa_horas (faixa_horas_id)"],
     ['faixas_horas_blocos', 'idx_blocos_faixa_dia', "ALTER TABLE faixas_horas_blocos ADD INDEX idx_blocos_faixa_dia (faixa_horas_id, dia_semana, ordem)"],
     ['veiculos', 'idx_veiculos_placa', "ALTER TABLE veiculos ADD INDEX idx_veiculos_placa (placa)"],

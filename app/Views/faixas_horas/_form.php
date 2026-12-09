@@ -524,10 +524,10 @@ function renderWeeklySummary() {
         const agendaveis = blocos.filter(b => b.tipo === 'Servico' || b.tipo === 'Hora Extra');
 
         const badgesHtml = agendaveis.map(b => {
-            const bg = b.tipo === 'Hora Extra' ? '#D97706' : '#035A38';
+            const color = b.tipo === 'Hora Extra' ? '#D97706' : '#035A38';
             const tag = b.tipo === 'Hora Extra' ? ' (HE)' : '';
-            return `<span style="background:${bg};color:#fff;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;">${b.hora_inicio}–${b.hora_fim}${tag}</span>`;
-        }).join(' ');
+            return `<span style="color:${color};font-size:11px;font-weight:700;">${b.hora_inicio}–${b.hora_fim}${tag}</span>`;
+        }).join('<span style="color:var(--color-border);margin:0 4px;">•</span>');
 
         const row = document.createElement('div');
         row.style = `display: grid; grid-template-columns: 95px 1fr auto; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; background: ${dia === activeDay ? 'rgba(3,90,56,0.08)' : '#fff'}; border: 1px solid ${check.valid ? (dia === activeDay ? '#035A38' : 'var(--color-border)') : '#D32F2F'}; cursor: pointer;`;

@@ -7,7 +7,7 @@
             <p style="color: var(--color-mid); font-size: 13px;">Local do Serviço: <strong><?= htmlspecialchars(($vistoria['local_servico'] ?? 'Interno') === 'Externo' ? 'Externo (Fora / Cliente)' : 'Interno (Na loja)') ?></strong> | Tempo Previsto: <strong><?= \app\Models\FaixaHora::formatDuracao((int)($vistoria['duracao_minutos'] ?? 60)) ?></strong></p>
             <p style="color: var(--color-mid); font-size: 13px;">Cliente: <strong><?= htmlspecialchars($vistoria['nome_proprietario'] ?? 'Não informado') ?></strong><?= !empty($vistoria['telefone_proprietario']) ? ' | Tel: <strong>' . htmlspecialchars($vistoria['telefone_proprietario']) . '</strong>' : '' ?></p>
         </div>
-        <span class="badge" style="background: var(--color-warning); font-size: 14px; padding: 8px 12px;"><?= htmlspecialchars($vistoria['status']) ?></span>
+        <span class="badge" style="color: var(--color-warning-text); font-size: 14px;"><?= htmlspecialchars($vistoria['status']) ?></span>
     </div>
 
     <!-- O form envia fotos novas comprimidas em Base64 e IDs de fotos antigas removidas -->
@@ -94,9 +94,11 @@
             <button type="submit" name="finalizar" value="1" class="btn btn-success">
                 <i class="fa-solid fa-check"></i> Concluir Serviço
             </button>
+            <?php if (\app\Models\PerfilAcesso::can('servicos.cancelar')): ?>
             <button type="button" id="btnTriggerCancel" class="btn btn-danger">
                 <i class="fa-solid fa-ban"></i> Cancelar Serviço
             </button>
+            <?php endif; ?>
             <a href="<?= BASE_URL ?>/vistorias" class="btn btn-secondary">Voltar</a>
         </div>
     </form>

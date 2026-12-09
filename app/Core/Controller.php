@@ -3,6 +3,7 @@
 namespace app\Core;
 
 use app\Models\Usuario;
+use app\Models\PerfilAcesso;
 
 class Controller {
     protected function view($view, $data = []) {
@@ -38,15 +39,50 @@ class Controller {
             $this->redirect('/login');
         }
 
-        // Mantém perfil sincronizado com o banco
-        $_SESSION['user_profile'] = $activeUser['perfil_acesso'];
+        // Sincroniza permissões do perfil em tempo real (alterações de perfil valem no próximo clique)
+        if (!PerfilAcesso::loadSessionPermissions($activeUser)) {
+            $_SESSION = [];
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_regenerate_id(true);
+            }
+            $_SESSION['login_error'] = 'O perfil de acesso vinculado à sua conta está inativo. Contate o administrador.';
+            $this->redirect('/login');
+        }
+
         $_SESSION['user_name'] = $activeUser['nome_completo'];
     }
 
-    protected function hasPermission($allowedProfiles) {
-        if (!isset($_SESSION['user_profile']) || !in_array($_SESSION['user_profile'], $allowedProfiles, true)) {
-            http_response_code(403);
-            die("Acesso Negado.");
+    protected function requirePermission(string $permission): void {
+        if (!PerfilAcesso::can($permission)) {
+            $this->denyAccess();
         }
+    }
+
+    protected function requireAnyPermission(array $permissions): void {
+        if (!PerfilAcesso::canAny($permissions)) {
+            $this->denyAccess();
+        }
+    }
+
+    protected function hasPermission($allowedProfiles) {
+        if (!empty($_SESSION['user_is_admin_master'])) {
+            return;
+        }
+        if (!isset($_SESSION['user_profile']) || !in_array($_SESSION['user_profile'], $allowedProfiles, true)) {
+            $this->denyAccess();
+        }
+    }
+
+    private function denyAccess(): void {
+        $_SESSION['flash_error'] = 'Você não tem permissão para acessar esta funcionalidade.';
+        $currentUri = $_SERVER['REQUEST_URI'] ?? '';
+        if (PerfilAcesso::can('dashboard.ver') && strpos($currentUri, '/dashboard') === false) {
+            $this->redirect('/dashboard');
+        }
+        if (strpos($currentUri, '/perfil') === false) {
+            $this->redirect('/perfil');
+        }
+        http_response_code(403);
+        die("Acesso Negado.");
     }
 }

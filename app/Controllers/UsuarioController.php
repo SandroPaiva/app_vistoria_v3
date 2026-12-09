@@ -5,18 +5,16 @@ namespace app\Controllers;
 use app\Core\Controller;
 use app\Models\Usuario;
 use app\Models\FaixaHora;
+use app\Models\PerfilAcesso;
 use PDOException;
 
 class UsuarioController extends Controller {
-    private const ALLOWED_PROFILES = ['Administrador', 'Gerente', 'Supervisor', 'Técnico'];
-    private const MANAGER_RESTRICTED_PROFILES = ['Administrador', 'Gerente'];
-
     public function index() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente']);
+        $this->requirePermission('usuarios.ver');
 
-        $userProfile = $_SESSION['user_profile'] ?? null;
-        $usuarios = Usuario::all($userProfile);
+        $canManageAdmin = PerfilAcesso::can('usuarios.gerenciar_admin');
+        $usuarios = Usuario::all($canManageAdmin);
 
         $data = [
             'pageTitle' => 'Gerenciamento de Usuários',
@@ -30,12 +28,15 @@ class UsuarioController extends Controller {
 
     public function create() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente']);
+        $this->requirePermission('usuarios.criar');
 
+        $canManageAdmin = PerfilAcesso::can('usuarios.gerenciar_admin');
+        $perfisAcesso = PerfilAcesso::allActive($canManageAdmin);
         $faixasHoras = FaixaHora::allActive();
 
         $data = [
             'pageTitle' => 'Novo Usuário',
+            'perfisAcesso' => $perfisAcesso,
             'faixasHoras' => $faixasHoras
         ];
         $this->view('layout/header', $data);
@@ -45,32 +46,33 @@ class UsuarioController extends Controller {
 
     public function store() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente']);
+        $this->requirePermission('usuarios.criar');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nome = trim($_POST['nome_completo'] ?? '');
             $email = trim($_POST['email'] ?? '');
             $login = trim($_POST['login'] ?? '');
             $senha = $_POST['senha'] ?? '';
-            $perfil = $_POST['perfil_acesso'] ?? '';
+            $perfilId = (int)($_POST['perfil_id'] ?? 0);
 
-            if ($nome === '' || $email === '' || $login === '' || $senha === '' || !in_array($perfil, self::ALLOWED_PROFILES, true)) {
-                $_SESSION['flash_error'] = 'Preencha todos os campos obrigatórios corretamente.';
+            $perfil = $perfilId > 0 ? PerfilAcesso::findById($perfilId) : null;
+
+            if ($nome === '' || $email === '' || $login === '' || $senha === '' || !$perfil || (int)$perfil['ativo'] !== 1) {
+                $_SESSION['flash_error'] = 'Preencha todos os campos obrigatórios e selecione um perfil de acesso ativo.';
                 $this->redirect('/usuarios/novo');
             }
 
-            // Gerente só pode cadastrar Supervisor e Técnico
-            if ($_SESSION['user_profile'] === 'Gerente' && in_array($perfil, self::MANAGER_RESTRICTED_PROFILES, true)) {
-                $_SESSION['flash_error'] = 'Permissão negada para cadastrar este perfil de acesso.';
+            if (!PerfilAcesso::can('usuarios.gerenciar_admin') && !empty($perfil['is_admin_profile'])) {
+                $_SESSION['flash_error'] = 'Você não tem permissão para atribuir este perfil administrativo.';
                 $this->redirect('/usuarios');
             }
 
             $faixaHorasId = null;
-            if ($perfil === 'Técnico') {
+            if (!empty($perfil['is_tecnico'])) {
                 $faixaHorasId = !empty($_POST['faixa_horas_id']) ? (int)$_POST['faixa_horas_id'] : null;
                 $faixasAtivas = FaixaHora::allActive();
                 if (!empty($faixasAtivas) && !$faixaHorasId) {
-                    $_SESSION['flash_error'] = 'Selecione uma faixa de horas para o usuário com perfil Técnico.';
+                    $_SESSION['flash_error'] = "Selecione uma faixa de horas para o perfil '{$perfil['nome']}' (atua como Técnico).";
                     $this->redirect('/usuarios/novo');
                 }
                 if ($faixaHorasId !== null) {
@@ -90,7 +92,8 @@ class UsuarioController extends Controller {
                     'email' => $email,
                     'login' => $login,
                     'senha_hash' => $senha_hash,
-                    'perfil_acesso' => $perfil,
+                    'perfil_acesso' => $perfil['nome'],
+                    'perfil_id' => (int)$perfil['id'],
                     'faixa_horas_id' => $faixaHorasId,
                     'ativo' => isset($_POST['ativo']) ? (int)$_POST['ativo'] : 1
                 ]);
@@ -110,31 +113,48 @@ class UsuarioController extends Controller {
 
     public function edit($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente']);
+        $this->requirePermission('usuarios.editar');
 
         $usuario = Usuario::findById((int)$id, false);
-
         if (!$usuario) {
             $_SESSION['flash_error'] = 'Usuário não encontrado.';
             $this->redirect('/usuarios');
         }
 
-        // Gerente só pode editar Supervisor e Técnico
-        if ($_SESSION['user_profile'] === 'Gerente' && in_array($usuario['perfil_acesso'], self::MANAGER_RESTRICTED_PROFILES, true)) {
-            $_SESSION['flash_error'] = 'Permissão negada para editar este usuário.';
+        $canManageAdmin = PerfilAcesso::can('usuarios.gerenciar_admin');
+        $perfilAtualUsuario = !empty($usuario['perfil_id'])
+            ? PerfilAcesso::findById((int)$usuario['perfil_id'])
+            : PerfilAcesso::findByName((string)($usuario['perfil_acesso'] ?? ''));
+
+        if (!$canManageAdmin && $perfilAtualUsuario && !empty($perfilAtualUsuario['is_admin_profile'])) {
+            $_SESSION['flash_error'] = 'Você não tem permissão para editar este usuário administrativo.';
             $this->redirect('/usuarios');
         }
 
-        $faixasHoras = FaixaHora::allActive();
-        if (!empty($usuario['faixa_horas_id'])) {
+        $perfisAcesso = PerfilAcesso::allActive($canManageAdmin);
+        if ($perfilAtualUsuario) {
             $jaNaLista = false;
-            foreach ($faixasHoras as $f) {
-                if ((int)$f['id'] === (int)$usuario['faixa_horas_id']) {
+            foreach ($perfisAcesso as $p) {
+                if ((int)$p['id'] === (int)$perfilAtualUsuario['id']) {
                     $jaNaLista = true;
                     break;
                 }
             }
             if (!$jaNaLista) {
+                $perfisAcesso[] = $perfilAtualUsuario;
+            }
+        }
+
+        $faixasHoras = FaixaHora::allActive();
+        if (!empty($usuario['faixa_horas_id'])) {
+            $jaNaListaF = false;
+            foreach ($faixasHoras as $f) {
+                if ((int)$f['id'] === (int)$usuario['faixa_horas_id']) {
+                    $jaNaListaF = true;
+                    break;
+                }
+            }
+            if (!$jaNaListaF) {
                 $faixaAtual = FaixaHora::findById((int)$usuario['faixa_horas_id']);
                 if ($faixaAtual) {
                     $faixasHoras[] = $faixaAtual;
@@ -145,6 +165,8 @@ class UsuarioController extends Controller {
         $data = [
             'pageTitle' => 'Editar Usuário',
             'usuario' => $usuario,
+            'perfilAtualUsuario' => $perfilAtualUsuario,
+            'perfisAcesso' => $perfisAcesso,
             'faixasHoras' => $faixasHoras
         ];
 
@@ -155,14 +177,14 @@ class UsuarioController extends Controller {
 
     public function update() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente']);
+        $this->requirePermission('usuarios.editar');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int)($_POST['id'] ?? 0);
             $nome = trim($_POST['nome_completo'] ?? '');
             $email = trim($_POST['email'] ?? '');
             $login = trim($_POST['login'] ?? '');
-            $perfil = $_POST['perfil_acesso'] ?? '';
+            $perfilId = (int)($_POST['perfil_id'] ?? 0);
 
             $usuarioAtual = Usuario::findById($id, false);
             if (!$usuarioAtual) {
@@ -170,20 +192,26 @@ class UsuarioController extends Controller {
                 $this->redirect('/usuarios');
             }
 
-            if ($nome === '' || $email === '' || $login === '' || !in_array($perfil, self::ALLOWED_PROFILES, true)) {
-                $_SESSION['flash_error'] = 'Preencha todos os campos obrigatórios corretamente.';
+            $perfilAtualUsuario = !empty($usuarioAtual['perfil_id'])
+                ? PerfilAcesso::findById((int)$usuarioAtual['perfil_id'])
+                : PerfilAcesso::findByName((string)($usuarioAtual['perfil_acesso'] ?? ''));
+
+            $novoPerfil = $perfilId > 0 ? PerfilAcesso::findById($perfilId) : null;
+
+            if ($nome === '' || $email === '' || $login === '' || !$novoPerfil) {
+                $_SESSION['flash_error'] = 'Preencha todos os campos obrigatórios e selecione um perfil de acesso válido.';
                 $this->redirect('/usuarios/editar/' . $id);
             }
 
-            // Gerente não pode alterar usuários que já são Admin/Gerente nem promover ninguém a esses perfis
+            $canManageAdmin = PerfilAcesso::can('usuarios.gerenciar_admin');
             if (
-                $_SESSION['user_profile'] === 'Gerente'
+                !$canManageAdmin
                 && (
-                    in_array($usuarioAtual['perfil_acesso'], self::MANAGER_RESTRICTED_PROFILES, true)
-                    || in_array($perfil, self::MANAGER_RESTRICTED_PROFILES, true)
+                    ($perfilAtualUsuario && !empty($perfilAtualUsuario['is_admin_profile']))
+                    || !empty($novoPerfil['is_admin_profile'])
                 )
             ) {
-                $_SESSION['flash_error'] = 'Permissão negada para alterar este usuário ou atribuir este perfil.';
+                $_SESSION['flash_error'] = 'Permissão negada para alterar este usuário ou atribuir este perfil administrativo.';
                 $this->redirect('/usuarios');
             }
 
@@ -193,19 +221,16 @@ class UsuarioController extends Controller {
             }
 
             $faixaHorasId = null;
-            if ($perfil === 'Técnico') {
+            if (!empty($novoPerfil['is_tecnico'])) {
                 $faixaHorasId = !empty($_POST['faixa_horas_id']) ? (int)$_POST['faixa_horas_id'] : null;
                 $faixasAtivas = FaixaHora::allActive();
                 if (!empty($faixasAtivas) && !$faixaHorasId) {
-                    $_SESSION['flash_error'] = 'Selecione uma faixa de horas para o usuário com perfil Técnico.';
+                    $_SESSION['flash_error'] = "Selecione uma faixa de horas para o perfil '{$novoPerfil['nome']}' (atua como Técnico).";
                     $this->redirect('/usuarios/editar/' . $id);
                 }
-                if ($faixaHorasId !== null) {
-                    $faixa = FaixaHora::findById($faixaHorasId);
-                    if (!$faixa) {
-                        $_SESSION['flash_error'] = 'A faixa de horas selecionada não existe.';
-                        $this->redirect('/usuarios/editar/' . $id);
-                    }
+                if ($faixaHorasId !== null && !FaixaHora::findById($faixaHorasId)) {
+                    $_SESSION['flash_error'] = 'A faixa de horas selecionada não existe.';
+                    $this->redirect('/usuarios/editar/' . $id);
                 }
             }
 
@@ -213,7 +238,8 @@ class UsuarioController extends Controller {
                 'nome_completo' => $nome,
                 'email' => $email,
                 'login' => $login,
-                'perfil_acesso' => $perfil,
+                'perfil_acesso' => $novoPerfil['nome'],
+                'perfil_id' => (int)$novoPerfil['id'],
                 'faixa_horas_id' => $faixaHorasId
             ];
 
@@ -243,7 +269,7 @@ class UsuarioController extends Controller {
 
     public function deactivate($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente']);
+        $this->requirePermission('usuarios.status');
 
         $id = (int)$id;
         if ((int)$_SESSION['user_id'] === $id) {
@@ -252,10 +278,13 @@ class UsuarioController extends Controller {
         }
 
         $usuario = Usuario::findById($id, false);
-
         if ($usuario) {
-            if ($_SESSION['user_profile'] === 'Gerente' && in_array($usuario['perfil_acesso'], self::MANAGER_RESTRICTED_PROFILES, true)) {
-                $_SESSION['flash_error'] = 'Permissão negada para desativar este usuário.';
+            $perfilUsuario = !empty($usuario['perfil_id'])
+                ? PerfilAcesso::findById((int)$usuario['perfil_id'])
+                : PerfilAcesso::findByName((string)($usuario['perfil_acesso'] ?? ''));
+
+            if (!PerfilAcesso::can('usuarios.gerenciar_admin') && $perfilUsuario && !empty($perfilUsuario['is_admin_profile'])) {
+                $_SESSION['flash_error'] = 'Permissão negada para desativar este usuário administrativo.';
                 $this->redirect('/usuarios');
             }
 
@@ -268,14 +297,17 @@ class UsuarioController extends Controller {
 
     public function activate($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente']);
+        $this->requirePermission('usuarios.status');
 
         $id = (int)$id;
         $usuario = Usuario::findById($id, false);
-
         if ($usuario) {
-            if ($_SESSION['user_profile'] === 'Gerente' && in_array($usuario['perfil_acesso'], self::MANAGER_RESTRICTED_PROFILES, true)) {
-                $_SESSION['flash_error'] = 'Permissão negada para reativar este usuário.';
+            $perfilUsuario = !empty($usuario['perfil_id'])
+                ? PerfilAcesso::findById((int)$usuario['perfil_id'])
+                : PerfilAcesso::findByName((string)($usuario['perfil_acesso'] ?? ''));
+
+            if (!PerfilAcesso::can('usuarios.gerenciar_admin') && $perfilUsuario && !empty($perfilUsuario['is_admin_profile'])) {
+                $_SESSION['flash_error'] = 'Permissão negada para reativar este usuário administrativo.';
                 $this->redirect('/usuarios');
             }
 

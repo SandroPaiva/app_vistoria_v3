@@ -9,7 +9,7 @@
                 <?= $isTecnico ? 'Seus atendimentos programados para a jornada de hoje.' : 'Atendimentos programados de toda a equipe para o dia de hoje.' ?>
             </p>
         </div>
-        <span class="badge" style="background: var(--color-primary); font-size: 13px; padding: 6px 14px;">
+        <span class="badge" style="color: var(--color-primary); font-size: 13px;">
             <?= count($agendadosHoje) ?> agendado(s)
         </span>
     </div>
@@ -65,7 +65,7 @@
                         <td>
                             <?= !empty($ag['tipo_reparo']) ? htmlspecialchars($ag['tipo_reparo'] . ' - ' . $ag['classificacao_vidro']) : 'Não especificado' ?>
                             <div style="margin-top: 3px;">
-                                <span class="badge" style="background: <?= $localAg === 'Externo' ? '#0277BD' : '#035A38' ?>; font-size: 10px; padding: 2px 7px;">
+                                <span class="badge" style="color: <?= $localAg === 'Externo' ? '#0277BD' : '#035A38' ?>; font-size: 11px;">
                                     <i class="fa-solid <?= $localAg === 'Externo' ? 'fa-house-user' : 'fa-store' ?>"></i> <?= $localAg ?>
                                 </span>
                             </div>
@@ -74,24 +74,28 @@
                             <td><?= htmlspecialchars($ag['nome_tecnico'] ?? '-') ?></td>
                         <?php endif; ?>
                         <td>
-                            <span class="badge" style="background: var(--color-dark-mid); font-size: 10px;">
+                            <span class="badge" style="color: var(--color-dark-mid); font-size: 11px;">
                                 <?= htmlspecialchars($ag['motivo_servico'] ?? 'Primeiro Serviço') ?>
                             </span>
                         </td>
                         <td>
-                            <span class="badge" style="background: <?= $ag['status'] === 'Em Andamento' ? 'var(--color-warning)' : 'var(--color-primary)' ?>;">
+                            <span class="badge" style="color: <?= $ag['status'] === 'Em Andamento' ? 'var(--color-warning-text)' : 'var(--color-primary)' ?>;">
                                 <?= $ag['status'] ?>
                             </span>
                         </td>
                         <td>
-                            <?php if ($ag['status'] === 'Agendado'): ?>
-                                <a href="<?= BASE_URL ?>/vistorias/iniciar/<?= $ag['id'] ?>" class="btn btn-primary" style="padding: 6px 14px; font-size: 11px;">
-                                    <i class="fa-solid fa-play"></i> Iniciar Serviço
-                                </a>
+                            <?php if (\app\Models\PerfilAcesso::can('servicos.executar')): ?>
+                                <?php if ($ag['status'] === 'Agendado'): ?>
+                                    <a href="<?= BASE_URL ?>/vistorias/iniciar/<?= $ag['id'] ?>" class="btn btn-primary" style="padding: 6px 14px; font-size: 11px;">
+                                        <i class="fa-solid fa-play"></i> Iniciar Serviço
+                                    </a>
+                                <?php else: ?>
+                                    <a href="<?= BASE_URL ?>/vistorias/executar/<?= $ag['id'] ?>" class="btn btn-warning" style="padding: 6px 14px; font-size: 11px; background: var(--color-warning); color: #fff;">
+                                        <i class="fa-solid fa-spinner"></i> Continuar
+                                    </a>
+                                <?php endif; ?>
                             <?php else: ?>
-                                <a href="<?= BASE_URL ?>/vistorias/executar/<?= $ag['id'] ?>" class="btn btn-warning" style="padding: 6px 14px; font-size: 11px; background: var(--color-warning); color: #fff;">
-                                    <i class="fa-solid fa-spinner"></i> Continuar
-                                </a>
+                                <span style="color: var(--color-mid); font-size: 11px;">Visualização</span>
                             <?php endif; ?>
                         </td>
                     </tr>
@@ -109,7 +113,7 @@
             <h3 style="margin: 0;">Histórico Geral de Serviços</h3>
             <p style="color: var(--color-mid); font-size: 13px; margin: 4px 0 0 0;">Acompanhe o andamento de todos os atendimentos e laudos técnicos gerados.</p>
         </div>
-        <?php if (!$isTecnico): ?>
+        <?php if (\app\Models\PerfilAcesso::can('servicos.criar')): ?>
             <a href="<?= BASE_URL ?>/vistorias/nova" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Iniciar Novo Serviço</a>
         <?php endif; ?>
     </div>
@@ -151,12 +155,12 @@
                     </td>
                     <td>
                         <?php $vLocal = ($v['local_servico'] ?? 'Interno') === 'Externo' ? 'Externo' : 'Interno'; ?>
-                        <span class="badge" style="background: <?= $vLocal === 'Externo' ? '#0277BD' : '#035A38' ?>; font-size: 10px;">
+                        <span class="badge" style="color: <?= $vLocal === 'Externo' ? '#0277BD' : '#035A38' ?>; font-size: 11px;">
                             <i class="fa-solid <?= $vLocal === 'Externo' ? 'fa-house-user' : 'fa-store' ?>"></i> <?= $vLocal ?>
                         </span>
                     </td>
                     <td>
-                        <span class="badge" style="background: var(--color-dark-mid); font-size: 10px;">
+                        <span class="badge" style="color: var(--color-dark-mid); font-size: 11px;">
                             <?= htmlspecialchars($v['motivo_servico'] ?? 'Primeiro Serviço') ?>
                         </span>
                         <?php if (!empty($v['observacao_motivo'])): ?>
@@ -168,11 +172,11 @@
                     <td>
                         <?php 
                             $statusColor = 'var(--color-primary)';
-                            if ($v['status'] === 'Concluído') $statusColor = 'var(--color-success)';
-                            elseif ($v['status'] === 'Em Andamento') $statusColor = 'var(--color-warning)';
+                            if ($v['status'] === 'Concluído') $statusColor = 'var(--color-success-text)';
+                            elseif ($v['status'] === 'Em Andamento') $statusColor = 'var(--color-warning-text)';
                             elseif ($v['status'] === 'Cancelado') $statusColor = 'var(--color-danger)';
                         ?>
-                        <span class="badge" style="background: <?= $statusColor ?>;" title="<?= htmlspecialchars($v['motivo_cancelamento'] ?? '') ?>">
+                        <span class="badge" style="color: <?= $statusColor ?>;" title="<?= htmlspecialchars($v['motivo_cancelamento'] ?? '') ?>">
                             <?= $v['status'] ?>
                         </span>
                         <?php if ($v['status'] === 'Cancelado' && !empty($v['motivo_cancelamento'])): ?>
@@ -182,12 +186,12 @@
                         <?php endif; ?>
                     </td>
                     <td>
-                        <?php if ($v['status'] === 'Agendado'): ?>
+                        <?php if ($v['status'] === 'Agendado' && \app\Models\PerfilAcesso::can('servicos.executar')): ?>
                             <a href="<?= BASE_URL ?>/vistorias/iniciar/<?= $v['id'] ?>" class="btn btn-primary" style="padding: 4px 10px; font-size: 11px;"><i class="fa-solid fa-play"></i> Iniciar</a>
-                        <?php elseif ($v['status'] === 'Em Andamento'): ?>
+                        <?php elseif ($v['status'] === 'Em Andamento' && \app\Models\PerfilAcesso::can('servicos.executar')): ?>
                             <a href="<?= BASE_URL ?>/vistorias/executar/<?= $v['id'] ?>" class="btn btn-primary" style="padding: 4px 10px; font-size: 11px;"><i class="fa-solid fa-play"></i> Continuar</a>
                         <?php endif; ?>
-                        <?php if ($v['status'] === 'Concluído'): ?>
+                        <?php if ($v['status'] === 'Concluído' && \app\Models\PerfilAcesso::can('servicos.pdf')): ?>
                             <a href="<?= BASE_URL ?>/vistorias/pdf/<?= $v['id'] ?>" class="btn btn-success" style="padding: 4px 10px; font-size: 11px;"><i class="fa-solid fa-file-pdf"></i> Laudo PDF</a>
                         <?php endif; ?>
                     </td>

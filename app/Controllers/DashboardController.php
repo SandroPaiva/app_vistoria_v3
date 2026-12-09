@@ -5,16 +5,19 @@ namespace app\Controllers;
 use app\Core\Controller;
 use app\Models\Veiculo;
 use app\Models\Vistoria;
+use app\Models\PerfilAcesso;
 
 class DashboardController extends Controller {
     public function index() {
         $this->requireLogin();
+        $this->requirePermission('dashboard.ver');
 
-        // Veículos com informações do item de reparo e histórico
-        $veiculos = Veiculo::allWithItem();
+        $canVerVeiculos = PerfilAcesso::can('veiculos.ver');
+        $hasVisaoGeral = PerfilAcesso::can('dashboard.visao_geral') || PerfilAcesso::can('servicos.ver_todos');
+        $tecnicoId = $hasVisaoGeral ? null : (int)$_SESSION['user_id'];
 
-        $isTecnico = isset($_SESSION['user_profile']) && $_SESSION['user_profile'] === 'Técnico';
-        $tecnicoId = $isTecnico ? ($_SESSION['user_id'] ?? null) : null;
+        // Veículos com informações do item de reparo e histórico (somente se tiver permissão)
+        $veiculos = $canVerVeiculos ? Veiculo::allWithItem() : [];
 
         $vistoriasAndamentoList = Vistoria::byStatusWithDetails('Em Andamento', $tecnicoId);
         $vistoriasConcluidasList = Vistoria::byStatusWithDetails('Concluído', $tecnicoId);
@@ -44,7 +47,9 @@ class DashboardController extends Controller {
             'vistoriasCanceladasList' => $vistoriasCanceladasList,
             'agendadosHoje' => $agendadosHoje,
             'todosServicos' => $todosServicos,
-            'isTecnico' => $isTecnico,
+            'isTecnico' => !$hasVisaoGeral || !$canVerVeiculos,
+            'hasVisaoGeral' => $hasVisaoGeral,
+            'canVerVeiculos' => $canVerVeiculos,
             'dataHoje' => $hoje
         ];
 

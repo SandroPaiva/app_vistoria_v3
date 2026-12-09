@@ -4,7 +4,9 @@
             <h3 style="margin: 0;">Veículos Cadastrados</h3>
             <p style="color: var(--color-mid); font-size: 13px; margin: 4px 0 0 0;">Gestão da frota, agendamentos e histórico de atendimentos veiculares.</p>
         </div>
-        <a href="<?= BASE_URL ?>/veiculos/novo" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Novo Veículo</a>
+        <?php if (\app\Models\PerfilAcesso::can('veiculos.criar')): ?>
+            <a href="<?= BASE_URL ?>/veiculos/novo" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Novo Veículo</a>
+        <?php endif; ?>
     </div>
 
     <div class="table-responsive">
@@ -38,7 +40,7 @@
                     </td>
                     <td>
                         <?php if (!empty($v['tipo_reparo'])): ?>
-                            <span class="badge" style="background: var(--color-dark-mid); font-size: 11px;">
+                            <span class="badge" style="color: var(--color-dark-mid); font-size: 11px;">
                                 <?= htmlspecialchars($v['tipo_reparo'] . ' - ' . $v['classificacao_vidro']) ?>
                             </span>
                         <?php else: ?>
@@ -78,18 +80,22 @@
                             </a>
 
                             <!-- Botão Novo Serviço (Escrito apenas "Novo") -->
-                            <?php if (!empty($v['total_servicos']) && $v['total_servicos'] > 0): ?>
+                            <?php if (\app\Models\PerfilAcesso::can('veiculos.novo_servico') && !empty($v['total_servicos']) && $v['total_servicos'] > 0): ?>
                                 <a href="<?= BASE_URL ?>/veiculos/novo-servico/<?= $v['id'] ?>" class="btn btn-primary" style="padding: 4px 8px; font-size: 11px;" title="Novo Serviço">
                                     <i class="fa-solid fa-plus"></i> Novo
                                 </a>
                             <?php endif; ?>
 
-                            <a href="<?= BASE_URL ?>/veiculos/editar/<?= $v['id'] ?>" class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;" title="Editar"><i class="fa-solid fa-edit"></i></a>
+                            <?php if (\app\Models\PerfilAcesso::can('veiculos.editar')): ?>
+                                <a href="<?= BASE_URL ?>/veiculos/editar/<?= $v['id'] ?>" class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;" title="Editar"><i class="fa-solid fa-edit"></i></a>
+                            <?php endif; ?>
 
-                            <?php if ($v['ativo'] == 1): ?>
-                                <a href="<?= BASE_URL ?>/veiculos/desativar/<?= $v['id'] ?>" class="btn btn-danger" style="padding: 4px 8px; font-size: 11px;" onclick="return confirm('Deseja realmente desativar este veículo?')" title="Desativar"><i class="fa-solid fa-trash"></i></a>
-                            <?php else: ?>
-                                <a href="<?= BASE_URL ?>/veiculos/ativar/<?= $v['id'] ?>" class="btn btn-reativar" style="padding: 4px 8px; font-size: 11px;" onclick="return confirm('Deseja reativar este veículo?')" title="Reativar"><i class="fa-solid fa-check"></i> Reativar</a>
+                            <?php if (\app\Models\PerfilAcesso::can('veiculos.status')): ?>
+                                <?php if ($v['ativo'] == 1): ?>
+                                    <a href="<?= BASE_URL ?>/veiculos/desativar/<?= $v['id'] ?>" class="btn btn-danger" style="padding: 4px 8px; font-size: 11px;" onclick="return confirm('Deseja realmente desativar este veículo?')" title="Desativar"><i class="fa-solid fa-trash"></i></a>
+                                <?php else: ?>
+                                    <a href="<?= BASE_URL ?>/veiculos/ativar/<?= $v['id'] ?>" class="btn btn-reativar" style="padding: 4px 8px; font-size: 11px;" onclick="return confirm('Deseja reativar este veículo?')" title="Reativar"><i class="fa-solid fa-check"></i> Reativar</a>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </div>
                     </td>

@@ -6,3 +6,7 @@ public/assets/img/*.jpeg
 public/assets/img/*.png
 public/assets/img/*.gif
 public/assets/img/*.webp
+public/assets/empresa/*.jpg
+public/assets/empresa/*.jpeg
+public/assets/empresa/*.png
+public/assets/empresa/*.webp

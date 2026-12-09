@@ -1,7 +1,13 @@
+<?php
+$perfilIdAtual = !empty($usuario['perfil_id'])
+    ? (int)$usuario['perfil_id']
+    : (int)($perfilAtualUsuario['id'] ?? 0);
+$atuaComoTecnicoInicial = !empty($perfilAtualUsuario['is_tecnico']);
+?>
 <div class="panel">
     <div style="margin-bottom: 1.5rem;">
         <h3 style="margin: 0;">Editar Usuário</h3>
-        <p style="color: var(--color-mid); font-size: 13px;">Atualize os dados do operador ou técnico.</p>
+        <p style="color: var(--color-mid); font-size: 13px;">Atualize os dados do colaborador, perfil de acesso e turno de trabalho.</p>
     </div>
 
     <form action="<?= BASE_URL ?>/usuarios/update" method="POST">
@@ -31,15 +37,20 @@
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
             <div class="form-group">
-                <label class="form-label" for="perfil_acesso">Perfil de Acesso *</label>
-                <select name="perfil_acesso" id="perfil_acesso" class="form-control" required>
-                    <option value="">Selecione o nível de permissão...</option>
-                    <?php if ($_SESSION['user_profile'] === 'Administrador'): ?>
-                        <option value="Administrador" <?= $usuario['perfil_acesso'] === 'Administrador' ? 'selected' : '' ?>>Administrador</option>
-                        <option value="Gerente" <?= $usuario['perfil_acesso'] === 'Gerente' ? 'selected' : '' ?>>Gerente</option>
-                    <?php endif; ?>
-                    <option value="Supervisor" <?= $usuario['perfil_acesso'] === 'Supervisor' ? 'selected' : '' ?>>Supervisor</option>
-                    <option value="Técnico" <?= $usuario['perfil_acesso'] === 'Técnico' ? 'selected' : '' ?>>Técnico</option>
+                <label class="form-label" for="perfil_id">Perfil de Acesso *</label>
+                <select name="perfil_id" id="perfil_id" class="form-control" required>
+                    <option value="">Selecione o perfil de acesso...</option>
+                    <?php foreach ($perfisAcesso as $p): ?>
+                        <?php
+                            $inativoTag = (int)$p['ativo'] === 0 ? ' [INATIVO]' : '';
+                            $tecTag = !empty($p['is_tecnico']) ? ' (Atua como Técnico)' : '';
+                        ?>
+                        <option value="<?= (int)$p['id'] ?>"
+                                data-is-tecnico="<?= !empty($p['is_tecnico']) ? '1' : '0' ?>"
+                                <?= $perfilIdAtual === (int)$p['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($p['nome'] . $inativoTag . $tecTag) ?>
+                        </option>
+                    <?php endforeach; ?>
                 </select>
             </div>
 
@@ -52,10 +63,10 @@
             </div>
         </div>
 
-        <!-- Seleção de Faixa de Horas (somente para perfil Técnico) -->
-        <div class="form-group" id="faixaHorasGroup" style="display: <?= $usuario['perfil_acesso'] === 'Técnico' ? 'block' : 'none' ?>; background: var(--color-surface); padding: 16px; border-radius: var(--radius-md); border-left: 4px solid var(--color-primary);">
+        <!-- Seleção de Faixa de Horas (exibida para qualquer perfil que atue como Técnico) -->
+        <div class="form-group" id="faixaHorasGroup" style="display: <?= $atuaComoTecnicoInicial ? 'block' : 'none' ?>; background: var(--color-surface); padding: 16px; border-radius: var(--radius-md); border-left: 4px solid var(--color-primary);">
             <label class="form-label" for="faixa_horas_id">
-                <i class="fa-solid fa-clock text-primary"></i> Faixa de Horas / Turno do Técnico <?= !empty($faixasHoras) ? '*' : '' ?>
+                <i class="fa-solid fa-clock text-primary"></i> Faixa de Horas / Turno de Trabalho <?= !empty($faixasHoras) ? '*' : '' ?>
             </label>
             <?php if (empty($faixasHoras)): ?>
                 <p style="font-size: 13px; color: var(--color-warning); margin: 0;">
@@ -78,7 +89,7 @@
                     <?php endforeach; ?>
                 </select>
                 <small style="display: block; margin-top: 6px; color: var(--color-mid);">
-                    Define em quais dias da semana e horários este técnico ficará disponível para agendamento de serviços.
+                    Define em quais dias da semana e horários este colaborador ficará disponível como Técnico Designado.
                 </small>
             <?php endif; ?>
         </div>
@@ -92,12 +103,13 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const perfilSelect = document.getElementById('perfil_acesso');
+    const perfilSelect = document.getElementById('perfil_id');
     const faixaGroup = document.getElementById('faixaHorasGroup');
     const faixaSelect = document.getElementById('faixa_horas_id');
 
     function toggleFaixaHoras() {
-        const isTecnico = perfilSelect.value === 'Técnico';
+        const selectedOpt = perfilSelect.options[perfilSelect.selectedIndex];
+        const isTecnico = selectedOpt && selectedOpt.dataset.isTecnico === '1';
         faixaGroup.style.display = isTecnico ? 'block' : 'none';
         if (faixaSelect) {
             faixaSelect.required = isTecnico;

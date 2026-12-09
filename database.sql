@@ -1,16 +1,75 @@
 -- ============================================================================
--- Pilkington - Sistema de Vistoria Veicular V3
+-- Sistema de Vistoria Veicular V3 (White-Label)
 -- Script de recriação completa do banco de dados (MySQL 8 / MariaDB)
 -- ============================================================================
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-CREATE DATABASE IF NOT EXISTS pilkington_vistoria
+CREATE DATABASE IF NOT EXISTS sistema_vistoria
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
-USE pilkington_vistoria;
+USE sistema_vistoria;
+
+CREATE TABLE IF NOT EXISTS empresa_config (
+    id INT PRIMARY KEY DEFAULT 1,
+    nome_empresa VARCHAR(150) NULL,
+    ignorar_nome TINYINT(1) NOT NULL DEFAULT 0,
+    logo_path VARCHAR(255) NULL,
+    ignorar_logo TINYINT(1) NOT NULL DEFAULT 0,
+    cnpj VARCHAR(30) NULL,
+    ignorar_cnpj TINYINT(1) NOT NULL DEFAULT 0,
+    endereco VARCHAR(255) NULL,
+    google_maps_url VARCHAR(500) NULL,
+    ignorar_endereco TINYINT(1) NOT NULL DEFAULT 0,
+    instagram_url VARCHAR(255) NULL,
+    ignorar_instagram TINYINT(1) NOT NULL DEFAULT 0,
+    facebook_url VARCHAR(255) NULL,
+    ignorar_facebook TINYINT(1) NOT NULL DEFAULT 0,
+    whatsapp_url VARCHAR(255) NULL,
+    ignorar_whatsapp TINYINT(1) NOT NULL DEFAULT 0,
+    linkedin_url VARCHAR(255) NULL,
+    ignorar_linkedin TINYINT(1) NOT NULL DEFAULT 0,
+    youtube_url VARCHAR(255) NULL,
+    ignorar_youtube TINYINT(1) NOT NULL DEFAULT 0,
+    site_url VARCHAR(255) NULL,
+    ignorar_site TINYINT(1) NOT NULL DEFAULT 0,
+    login_bg_intervalo INT NOT NULL DEFAULT 10,
+    ignorar_bg_login TINYINT(1) NOT NULL DEFAULT 0,
+    data_alteracao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS empresa_login_imagens (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    caminho_arquivo VARCHAR(255) NOT NULL,
+    ordem INT NOT NULL DEFAULT 0,
+    data_criacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_empresa_login_imagens_ordem (ordem, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS perfis_acesso (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    descricao VARCHAR(255) NULL,
+    is_sistema TINYINT(1) NOT NULL DEFAULT 0,
+    is_admin_master TINYINT(1) NOT NULL DEFAULT 0,
+    ativo TINYINT(1) NOT NULL DEFAULT 1,
+    data_criacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    data_alteracao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_perfis_acesso_nome (nome),
+    INDEX idx_perfis_acesso_ativo (ativo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS perfil_permissoes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    perfil_id INT NOT NULL,
+    permissao VARCHAR(80) NOT NULL,
+    UNIQUE KEY uk_perfil_permissao (perfil_id, permissao),
+    INDEX idx_perfil_permissoes_perm (permissao),
+    CONSTRAINT fk_perfil_permissoes_perfil
+        FOREIGN KEY (perfil_id) REFERENCES perfis_acesso(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS faixas_horas (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -42,7 +101,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
     email VARCHAR(255) NOT NULL,
     login VARCHAR(100) NOT NULL,
     senha_hash VARCHAR(255) NOT NULL,
-    perfil_acesso ENUM('Administrador', 'Gerente', 'Supervisor', 'Técnico') NOT NULL,
+    perfil_acesso VARCHAR(100) NOT NULL,
+    perfil_id INT NULL,
     faixa_horas_id INT NULL,
     ativo TINYINT(1) NOT NULL DEFAULT 1,
     data_criacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -50,7 +110,10 @@ CREATE TABLE IF NOT EXISTS usuarios (
     UNIQUE KEY uk_usuarios_email (email),
     UNIQUE KEY uk_usuarios_login (login),
     INDEX idx_usuarios_perfil_ativo (perfil_acesso, ativo),
+    INDEX idx_usuarios_perfil_id (perfil_id),
     INDEX idx_usuarios_faixa_horas (faixa_horas_id),
+    CONSTRAINT fk_usuarios_perfil
+        FOREIGN KEY (perfil_id) REFERENCES perfis_acesso(id) ON DELETE SET NULL,
     CONSTRAINT fk_usuarios_faixa_horas
         FOREIGN KEY (faixa_horas_id) REFERENCES faixas_horas(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -148,14 +211,25 @@ CREATE TABLE IF NOT EXISTS fotos_vistoria (
 
 SET FOREIGN_KEY_CHECKS = 1;
 
+-- Perfis de acesso padrão
+INSERT IGNORE INTO perfis_acesso (nome, descricao, is_sistema, is_admin_master, ativo) VALUES
+('Administrador', 'Acesso total ao sistema, gestão de usuários e personalização de perfis de acesso.', 1, 1, 1),
+('Gerente', 'Gestão operacional completa e administração de supervisores e técnicos.', 1, 0, 1),
+('Supervisor', 'Gestão de veículos, agendamentos, serviços, itens de serviço e faixas de horas.', 1, 0, 1),
+('Técnico', 'Execução de serviços em campo vinculados à sua escala e faixa de horas.', 1, 0, 1);
+
+-- Configuração inicial da empresa (registro único id=1)
+INSERT IGNORE INTO empresa_config (id, login_bg_intervalo) VALUES (1, 10);
+
 -- Administrador padrão | Login: admin | Senha: admin123
-INSERT IGNORE INTO usuarios (nome_completo, email, login, senha_hash, perfil_acesso, ativo)
+INSERT IGNORE INTO usuarios (nome_completo, email, login, senha_hash, perfil_acesso, perfil_id, ativo)
 VALUES (
-    'Administrador Pilkington',
-    'admin@pilkington.com',
+    'Administrador do Sistema',
+    'admin@sistema.local',
     'admin',
     '$2y$12$MqAgQtgUTWDpEMLyx2XC.uTV9oEFyD64K.ZMgkm.j4vknDEW9ENXC',
     'Administrador',
+    (SELECT id FROM perfis_acesso WHERE nome = 'Administrador' LIMIT 1),
     1
 );
 

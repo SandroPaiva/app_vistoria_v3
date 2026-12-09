@@ -121,6 +121,19 @@ $router->get('/faixas-horas/desativar/{id}', 'FaixaHoraController@deactivate');
 $router->get('/faixas-horas/ativar/{id}', 'FaixaHoraController@activate');
 $router->get('/api/tecnicos-disponiveis', 'FaixaHoraController@tecnicosDisponiveis');
 
+// Perfis de Acesso (RBAC Personalizável)
+$router->get('/perfis', 'PerfilAcessoController@index');
+$router->get('/perfis/novo', 'PerfilAcessoController@create');
+$router->post('/perfis/store', 'PerfilAcessoController@store');
+$router->get('/perfis/editar/{id}', 'PerfilAcessoController@edit');
+$router->post('/perfis/update', 'PerfilAcessoController@update');
+$router->get('/perfis/desativar/{id}', 'PerfilAcessoController@deactivate');
+$router->get('/perfis/ativar/{id}', 'PerfilAcessoController@activate');
+
+// Configurações da Empresa (White-label)
+$router->get('/empresa', 'EmpresaController@index');
+$router->post('/empresa/salvar', 'EmpresaController@update');
+
 // Dispatch
 $url = isset($_GET['url']) ? $_GET['url'] : (isset($_SERVER['PATH_INFO']) ? $_SERVER['PATH_INFO'] : '/');
 $router->dispatch($url);

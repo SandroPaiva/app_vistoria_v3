@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  /* Cores da Marca Pilkington V3 - Tema Verde #035A38 e #61CE70 */
+  /* Paleta de Cores V3 - Tema Verde Corporativo #035A38 e #61CE70 */
   --color-primary:        #035A38;
   --color-primary-dark:   #013320;
   --color-primary-light:  #61CE70;
@@ -18,7 +18,9 @@
   /* Links e Estados */
   --color-link:           #035A38;
   --color-success:        #61CE70;
+  --color-success-text:   #27963E;
   --color-warning:        #F9A825;
+  --color-warning-text:   #D97706;
   --color-danger:         #D32F2F;
 
   /* Border Radius */
@@ -446,16 +448,22 @@ h3 { font-size: var(--font-size-h3); line-height: 1.4; color: #61CE70 !important
   background-color: rgba(97, 206, 112, 0.05);
 }
 
-/* Badges */
+/* Badges (somente texto colorido, sem aparência de botão) */
 .badge {
-  display: inline-block;
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
   font-size: 11px;
   font-weight: var(--font-weight-bold);
   text-transform: uppercase;
-  color: var(--color-white);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  color: var(--color-dark-mid);
+  background: transparent !important;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
 }
 
 /* Buttons */

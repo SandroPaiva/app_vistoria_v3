@@ -4,6 +4,7 @@ namespace app\Controllers;
 
 use app\Core\Controller;
 use app\Models\Usuario;
+use app\Models\PerfilAcesso;
 
 class AuthController extends Controller {
     public function login() {
@@ -36,8 +37,20 @@ class AuthController extends Controller {
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = (int)$user['id'];
                 $_SESSION['user_name'] = $user['nome_completo'];
-                $_SESSION['user_profile'] = $user['perfil_acesso'];
-                $this->redirect('/dashboard');
+
+                if (!PerfilAcesso::loadSessionPermissions($user)) {
+                    $_SESSION = [];
+                    $this->view('auth/login', ['error' => 'O perfil de acesso deste usuário está inativo. Contate o administrador.']);
+                    return;
+                }
+
+                if (PerfilAcesso::can('dashboard.ver')) {
+                    $this->redirect('/dashboard');
+                } elseif (PerfilAcesso::canAny(['servicos.ver_proprios', 'servicos.ver_todos'])) {
+                    $this->redirect('/vistorias');
+                } else {
+                    $this->redirect('/perfil');
+                }
             } else {
                 $error = "Credenciais inválidas.";
                 $this->view('auth/login', ['error' => $error]);

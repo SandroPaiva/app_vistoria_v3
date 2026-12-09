@@ -9,7 +9,7 @@
             <div>
                 <h2 style="margin: 0; font-size: 20px;"><?= htmlspecialchars($user['nome_completo']) ?></h2>
                 <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
-                    <span class="badge" style="background: var(--color-primary-dark); font-size: 11px;">
+                    <span class="badge" style="color: var(--color-primary-dark); font-size: 12px;">
                         <i class="fa-solid fa-shield-halved"></i> Perfil: <?= htmlspecialchars($user['perfil_acesso']) ?>
                     </span>
                     <?php if (!empty($user['ativo'])): ?>
@@ -72,7 +72,7 @@
                 <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed var(--color-border); padding-bottom: 8px;">
                     <span style="color: var(--color-mid); font-weight: 500;">Nível de Acesso:</span>
                     <span>
-                        <span class="badge" style="background: var(--color-primary);"><?= htmlspecialchars($user['perfil_acesso']) ?></span>
+                        <span class="badge" style="color: var(--color-primary); font-size: 12px;"><?= htmlspecialchars($user['perfil_acesso']) ?></span>
                     </span>
                 </div>
 

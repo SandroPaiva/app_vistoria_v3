@@ -1,7 +1,7 @@
 <div class="panel">
     <div style="margin-bottom: 1.5rem;">
         <h3 style="margin: 0;">Cadastrar Novo Usuário</h3>
-        <p style="color: var(--color-mid); font-size: 13px;">Preencha os dados do novo operador ou técnico.</p>
+        <p style="color: var(--color-mid); font-size: 13px;">Preencha os dados do novo colaborador e atribua um perfil de acesso.</p>
     </div>
 
     <form action="<?= BASE_URL ?>/usuarios/store" method="POST">
@@ -28,27 +28,31 @@
         </div>
 
         <div class="form-group">
-            <label class="form-label" for="perfil_acesso">Perfil de Acesso *</label>
-            <select name="perfil_acesso" id="perfil_acesso" class="form-control" required>
-                <option value="">Selecione o nível de permissão...</option>
-                <?php if ($_SESSION['user_profile'] === 'Administrador'): ?>
-                    <option value="Administrador">Administrador</option>
-                    <option value="Gerente">Gerente</option>
-                <?php endif; ?>
-                <option value="Supervisor">Supervisor</option>
-                <option value="Técnico">Técnico</option>
+            <label class="form-label" for="perfil_id">Perfil de Acesso *</label>
+            <select name="perfil_id" id="perfil_id" class="form-control" required>
+                <option value="">Selecione o perfil de acesso...</option>
+                <?php foreach ($perfisAcesso as $p): ?>
+                    <option value="<?= (int)$p['id'] ?>" data-is-tecnico="<?= !empty($p['is_tecnico']) ? '1' : '0' ?>">
+                        <?= htmlspecialchars($p['nome'] . (!empty($p['is_tecnico']) ? ' (Atua como Técnico)' : '')) ?>
+                    </option>
+                <?php endforeach; ?>
             </select>
+            <?php if (\app\Models\PerfilAcesso::can('perfis.gerenciar')): ?>
+                <small style="display: block; margin-top: 5px; color: var(--color-mid);">
+                    Precisa de um perfil personalizado? <a href="<?= BASE_URL ?>/perfis/novo" style="color: var(--color-primary); font-weight: 600;">Criar ou clonar perfil de acesso</a>.
+                </small>
+            <?php endif; ?>
         </div>
 
-        <!-- Seleção de Faixa de Horas (somente para perfil Técnico) -->
+        <!-- Seleção de Faixa de Horas (exibida para qualquer perfil que possua permissão de atuar como Técnico) -->
         <div class="form-group" id="faixaHorasGroup" style="display: none; background: var(--color-surface); padding: 16px; border-radius: var(--radius-md); border-left: 4px solid var(--color-primary);">
             <label class="form-label" for="faixa_horas_id">
-                <i class="fa-solid fa-clock text-primary"></i> Faixa de Horas / Turno do Técnico <?= !empty($faixasHoras) ? '*' : '' ?>
+                <i class="fa-solid fa-clock text-primary"></i> Faixa de Horas / Turno de Trabalho <?= !empty($faixasHoras) ? '*' : '' ?>
             </label>
             <?php if (empty($faixasHoras)): ?>
                 <p style="font-size: 13px; color: var(--color-warning); margin: 0;">
                     <i class="fa-solid fa-triangle-exclamation"></i> Nenhuma faixa de horas ativa cadastrada ainda.
-                    <a href="<?= BASE_URL ?>/faixas-horas/novo" style="color: var(--color-primary); font-weight: 700;">Cadastre uma faixa de horas aqui</a> para liberar o técnico nos agendamentos.
+                    <a href="<?= BASE_URL ?>/faixas-horas/novo" style="color: var(--color-primary); font-weight: 700;">Cadastre uma faixa de horas aqui</a> para liberar este usuário nos agendamentos.
                 </p>
             <?php else: ?>
                 <select name="faixa_horas_id" id="faixa_horas_id" class="form-control">
@@ -60,7 +64,7 @@
                     <?php endforeach; ?>
                 </select>
                 <small style="display: block; margin-top: 6px; color: var(--color-mid);">
-                    Define em quais dias da semana e horários este técnico ficará disponível para agendamento de serviços.
+                    Define em quais dias da semana e horários este colaborador ficará disponível como Técnico Designado.
                 </small>
             <?php endif; ?>
         </div>
@@ -74,12 +78,13 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const perfilSelect = document.getElementById('perfil_acesso');
+    const perfilSelect = document.getElementById('perfil_id');
     const faixaGroup = document.getElementById('faixaHorasGroup');
     const faixaSelect = document.getElementById('faixa_horas_id');
 
     function toggleFaixaHoras() {
-        const isTecnico = perfilSelect.value === 'Técnico';
+        const selectedOpt = perfilSelect.options[perfilSelect.selectedIndex];
+        const isTecnico = selectedOpt && selectedOpt.dataset.isTecnico === '1';
         faixaGroup.style.display = isTecnico ? 'block' : 'none';
         if (faixaSelect) {
             faixaSelect.required = isTecnico;

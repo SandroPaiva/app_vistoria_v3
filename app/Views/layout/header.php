@@ -1,40 +1,72 @@
+<?php
+$empresaCfg = \app\Models\EmpresaConfig::get();
+$empresaNomeHeader = \app\Models\EmpresaConfig::getNomeSistema($empresaCfg);
+$empresaLogoSidebar = (empty($empresaCfg['ignorar_logo']) && !empty($empresaCfg['logo_path']))
+    ? (BASE_URL . $empresaCfg['logo_path'])
+    : null;
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pilkington - Sistema de Serviços</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
+    <title><?= htmlspecialchars($empresaNomeHeader) ?> - Sistema de Serviços</title>
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(BASE_PATH . '/public/assets/css/style.css') ?: '3' ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <div class="app-container">
         <!-- Sidebar -->
         <aside class="sidebar">
-            <div class="sidebar-brand">
-                <i class="fa-solid fa-car-burst"></i> Pilkington
+            <div class="sidebar-brand" style="flex-direction: column; gap: 6px;">
+                <?php if ($empresaLogoSidebar): ?>
+                    <img src="<?= htmlspecialchars($empresaLogoSidebar) ?>" alt="<?= htmlspecialchars($empresaNomeHeader) ?>" style="max-height: 44px; max-width: 180px; object-fit: contain;">
+                <?php else: ?>
+                    <i class="fa-solid fa-car-burst" style="font-size: 22px;"></i>
+                <?php endif; ?>
+                <?php if (empty($empresaCfg['ignorar_nome'])): ?>
+                    <span style="font-size: 15px; line-height: 1.2;"><?= htmlspecialchars(!empty($empresaCfg['nome_empresa']) ? $empresaCfg['nome_empresa'] : 'Sistema de Vistoria') ?></span>
+                <?php endif; ?>
             </div>
             <nav class="sidebar-nav">
+                <?php if (\app\Models\PerfilAcesso::can('dashboard.ver')): ?>
                 <a href="<?= BASE_URL ?>/dashboard" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/dashboard') !== false ? 'active' : '' ?>">
                     <i class="fa-solid fa-chart-pie"></i> Dashboard
                 </a>
+                <?php endif; ?>
+                <?php if (\app\Models\PerfilAcesso::canAny(['servicos.ver_proprios', 'servicos.ver_todos'])): ?>
                 <a href="<?= BASE_URL ?>/vistorias" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/vistorias') !== false ? 'active' : '' ?>">
                     <i class="fa-solid fa-clipboard-list"></i> Serviços
                 </a>
-                <?php if (isset($_SESSION['user_profile']) && in_array($_SESSION['user_profile'], ['Administrador', 'Gerente', 'Supervisor'])): ?>
+                <?php endif; ?>
+                <?php if (\app\Models\PerfilAcesso::can('veiculos.ver')): ?>
                 <a href="<?= BASE_URL ?>/veiculos" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/veiculos') !== false ? 'active' : '' ?>">
                     <i class="fa-solid fa-car"></i> Veículos
                 </a>
+                <?php endif; ?>
+                <?php if (\app\Models\PerfilAcesso::can('itens.ver')): ?>
                 <a href="<?= BASE_URL ?>/itens" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/itens') !== false ? 'active' : '' ?>">
                     <i class="fa-solid fa-tools"></i> Itens de Serviço
                 </a>
+                <?php endif; ?>
+                <?php if (\app\Models\PerfilAcesso::can('faixas.ver')): ?>
                 <a href="<?= BASE_URL ?>/faixas-horas" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/faixas-horas') !== false ? 'active' : '' ?>">
                     <i class="fa-solid fa-clock"></i> Faixas de Horas
                 </a>
                 <?php endif; ?>
-                <?php if (isset($_SESSION['user_profile']) && in_array($_SESSION['user_profile'], ['Administrador', 'Gerente'])): ?>
+                <?php if (\app\Models\PerfilAcesso::can('usuarios.ver')): ?>
                 <a href="<?= BASE_URL ?>/usuarios" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/usuarios') !== false ? 'active' : '' ?>">
                     <i class="fa-solid fa-users"></i> Usuários
+                </a>
+                <?php endif; ?>
+                <?php if (\app\Models\PerfilAcesso::can('perfis.gerenciar')): ?>
+                <a href="<?= BASE_URL ?>/perfis" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/perfis') !== false ? 'active' : '' ?>">
+                    <i class="fa-solid fa-user-shield"></i> Perfis de Acesso
+                </a>
+                <?php endif; ?>
+                <?php if (\app\Models\PerfilAcesso::can('empresa.gerenciar')): ?>
+                <a href="<?= BASE_URL ?>/empresa" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/empresa') !== false ? 'active' : '' ?>">
+                    <i class="fa-solid fa-building"></i> Empresa
                 </a>
                 <?php endif; ?>
                 <a href="<?= BASE_URL ?>/logout" class="nav-link logout-link" style="margin-top: auto;">

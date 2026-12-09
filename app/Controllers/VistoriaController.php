@@ -8,6 +8,7 @@ use app\Models\FotoVistoria;
 use app\Models\Veiculo;
 use app\Models\Usuario;
 use app\Models\FaixaHora;
+use app\Models\PerfilAcesso;
 
 class VistoriaController extends Controller {
     private const PHOTO_LIMITS = [
@@ -19,9 +20,10 @@ class VistoriaController extends Controller {
 
     public function index() {
         $this->requireLogin();
+        $this->requireAnyPermission(['servicos.ver_proprios', 'servicos.ver_todos']);
 
-        $isTecnico = isset($_SESSION['user_profile']) && $_SESSION['user_profile'] === 'Técnico';
-        $tecnicoId = $isTecnico ? ($_SESSION['user_id'] ?? null) : null;
+        $canVerTodos = PerfilAcesso::can('servicos.ver_todos');
+        $tecnicoId = $canVerTodos ? null : (int)$_SESSION['user_id'];
 
         $hoje = date('Y-m-d');
         $agendadosHoje = Vistoria::getScheduledForDate($hoje, $tecnicoId);
@@ -31,7 +33,7 @@ class VistoriaController extends Controller {
             'pageTitle' => 'Histórico e Gestão de Serviços',
             'vistorias' => $vistorias,
             'agendadosHoje' => $agendadosHoje,
-            'isTecnico' => $isTecnico
+            'isTecnico' => !$canVerTodos
         ];
 
         $this->view('layout/header', $data);
@@ -41,13 +43,7 @@ class VistoriaController extends Controller {
 
     public function create() {
         $this->requireLogin();
-
-        $isTecnico = isset($_SESSION['user_profile']) && $_SESSION['user_profile'] === 'Técnico';
-
-        // Técnicos não iniciam serviços livres; operam estritamente através do quadro de agendamentos
-        if ($isTecnico) {
-            $this->redirect('/vistorias');
-        }
+        $this->requirePermission('servicos.criar');
 
         // Apenas veículos que NÃO possuem nenhum serviço registrado (em andamento, cancelado ou concluído)
         $veiculos = Veiculo::availableForNewService();
@@ -66,11 +62,7 @@ class VistoriaController extends Controller {
 
     public function store() {
         $this->requireLogin();
-
-        $isTecnico = isset($_SESSION['user_profile']) && $_SESSION['user_profile'] === 'Técnico';
-        if ($isTecnico) {
-            $this->redirect('/vistorias');
-        }
+        $this->requirePermission('servicos.criar');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tecnico_id = (int)($_POST['tecnico_id'] ?? 0);
@@ -105,6 +97,7 @@ class VistoriaController extends Controller {
 
     public function startScheduled($id) {
         $this->requireLogin();
+        $this->requirePermission('servicos.executar');
 
         $id = (int)$id;
         $vistoria = Vistoria::findByIdWithDetails($id);
@@ -114,7 +107,7 @@ class VistoriaController extends Controller {
             $this->redirect('/vistorias');
         }
 
-        if (isset($_SESSION['user_profile']) && $_SESSION['user_profile'] === 'Técnico' && (int)$vistoria['tecnico_id'] !== (int)$_SESSION['user_id']) {
+        if (!PerfilAcesso::can('servicos.ver_todos') && (int)$vistoria['tecnico_id'] !== (int)$_SESSION['user_id']) {
             $_SESSION['flash_error'] = 'Acesso negado. Este serviço pertence a outro técnico.';
             $this->redirect('/vistorias');
         }
@@ -135,6 +128,7 @@ class VistoriaController extends Controller {
 
     public function execute($id) {
         $this->requireLogin();
+        $this->requirePermission('servicos.executar');
 
         $id = (int)$id;
         $vistoria = Vistoria::findByIdWithDetails($id);
@@ -144,8 +138,8 @@ class VistoriaController extends Controller {
             $this->redirect('/vistorias');
         }
 
-        // Técnicos só podem acessar suas próprias vistorias
-        if (isset($_SESSION['user_profile']) && $_SESSION['user_profile'] === 'Técnico' && (int)$vistoria['tecnico_id'] !== (int)$_SESSION['user_id']) {
+        // Sem permissão de ver todos, só pode executar os próprios serviços
+        if (!PerfilAcesso::can('servicos.ver_todos') && (int)$vistoria['tecnico_id'] !== (int)$_SESSION['user_id']) {
             $_SESSION['flash_error'] = 'Acesso negado. Este serviço pertence a outro técnico.';
             $this->redirect('/vistorias');
         }
@@ -191,6 +185,7 @@ class VistoriaController extends Controller {
 
     public function saveStep() {
         $this->requireLogin();
+        $this->requirePermission('servicos.executar');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Verifica se o upload excedeu o post_max_size silenciosamente
@@ -207,7 +202,7 @@ class VistoriaController extends Controller {
                 $this->redirect('/vistorias');
             }
 
-            if (isset($_SESSION['user_profile']) && $_SESSION['user_profile'] === 'Técnico' && (int)$vistoria['tecnico_id'] !== (int)$_SESSION['user_id']) {
+            if (!PerfilAcesso::can('servicos.ver_todos') && (int)$vistoria['tecnico_id'] !== (int)$_SESSION['user_id']) {
                 $_SESSION['flash_error'] = 'Acesso negado. Este serviço pertence a outro técnico.';
                 $this->redirect('/vistorias');
             }
@@ -366,6 +361,7 @@ class VistoriaController extends Controller {
 
     public function pdf($id) {
         $this->requireLogin();
+        $this->requirePermission('servicos.pdf');
 
         $id = (int)$id;
         $vistoria = Vistoria::findByIdWithDetails($id);
@@ -375,8 +371,8 @@ class VistoriaController extends Controller {
             $this->redirect('/vistorias');
         }
 
-        // Técnicos só podem acessar suas próprias vistorias
-        if (isset($_SESSION['user_profile']) && $_SESSION['user_profile'] === 'Técnico' && (int)$vistoria['tecnico_id'] !== (int)$_SESSION['user_id']) {
+        // Sem permissão de ver todos, só acessa o PDF dos próprios serviços
+        if (!PerfilAcesso::can('servicos.ver_todos') && (int)$vistoria['tecnico_id'] !== (int)$_SESSION['user_id']) {
             $_SESSION['flash_error'] = 'Acesso negado. Este serviço pertence a outro técnico.';
             $this->redirect('/vistorias');
         }
@@ -410,6 +406,7 @@ class VistoriaController extends Controller {
 
     public function cancel($id) {
         $this->requireLogin();
+        $this->requirePermission('servicos.cancelar');
 
         $id = (int)$id;
         $vistoria = Vistoria::findByIdWithDetails($id);
@@ -419,8 +416,8 @@ class VistoriaController extends Controller {
             $this->redirect('/vistorias');
         }
 
-        // Técnicos só podem cancelar seus próprios serviços
-        if (isset($_SESSION['user_profile']) && $_SESSION['user_profile'] === 'Técnico' && (int)$vistoria['tecnico_id'] !== (int)$_SESSION['user_id']) {
+        // Sem permissão de ver todos, só pode cancelar seus próprios serviços
+        if (!PerfilAcesso::can('servicos.ver_todos') && (int)$vistoria['tecnico_id'] !== (int)$_SESSION['user_id']) {
             $_SESSION['flash_error'] = 'Acesso negado. Este serviço pertence a outro técnico.';
             $this->redirect('/vistorias');
         }

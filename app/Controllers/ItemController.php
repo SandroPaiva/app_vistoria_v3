@@ -8,7 +8,7 @@ use app\Models\ItemReparo;
 class ItemController extends Controller {
     public function index() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('itens.ver');
 
         $itens = ItemReparo::all();
 
@@ -24,7 +24,7 @@ class ItemController extends Controller {
 
     public function create() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('itens.criar');
 
         $data = ['pageTitle' => 'Novo Item de Serviço'];
         $this->view('layout/header', $data);
@@ -34,7 +34,7 @@ class ItemController extends Controller {
 
     public function store() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('itens.criar');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ItemReparo::create([
@@ -49,7 +49,7 @@ class ItemController extends Controller {
 
     public function edit($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('itens.editar');
 
         $item = ItemReparo::findById((int)$id);
 
@@ -69,7 +69,7 @@ class ItemController extends Controller {
 
     public function update() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('itens.editar');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int)$_POST['id'];
@@ -85,7 +85,7 @@ class ItemController extends Controller {
 
     public function deactivate($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('itens.status');
 
         ItemReparo::deactivate((int)$id);
 
@@ -94,7 +94,7 @@ class ItemController extends Controller {
 
     public function activate($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('itens.status');
 
         ItemReparo::activate((int)$id);
 

@@ -56,7 +56,13 @@ class FaixaHora extends Model {
         $db = self::getDb();
         $faixas = $db->query("
             SELECT fh.*,
-                   (SELECT COUNT(*) FROM usuarios u WHERE u.faixa_horas_id = fh.id AND u.ativo = 1 AND u.perfil_acesso = 'Técnico') as total_tecnicos
+                   (
+                       SELECT COUNT(*)
+                       FROM usuarios u
+                       JOIN perfis_acesso pa ON u.perfil_id = pa.id AND pa.ativo = 1
+                       JOIN perfil_permissoes pp ON pp.perfil_id = pa.id AND pp.permissao = 'servicos.atuar_tecnico'
+                       WHERE u.faixa_horas_id = fh.id AND u.ativo = 1
+                   ) as total_tecnicos
             FROM faixas_horas fh
             ORDER BY fh.nome ASC
         ")->fetchAll();
@@ -705,10 +711,12 @@ class FaixaHora extends Model {
 
         $db = self::getDb();
         $tecnicos = $db->query("
-            SELECT id, nome_completo, faixa_horas_id
-            FROM usuarios
-            WHERE ativo = 1 AND perfil_acesso = 'Técnico'
-            ORDER BY nome_completo ASC
+            SELECT u.id, u.nome_completo, u.faixa_horas_id
+            FROM usuarios u
+            JOIN perfis_acesso pa ON u.perfil_id = pa.id AND pa.ativo = 1
+            JOIN perfil_permissoes pp ON pp.perfil_id = pa.id AND pp.permissao = 'servicos.atuar_tecnico'
+            WHERE u.ativo = 1
+            ORDER BY u.nome_completo ASC
         ")->fetchAll();
 
         $disponiveis = [];
@@ -775,8 +783,16 @@ class FaixaHora extends Model {
         }
 
         $tecnico = Usuario::findById($tecnicoId, true);
-        if (!$tecnico || $tecnico['perfil_acesso'] !== 'Técnico') {
-            return ['ok' => false, 'error' => 'O técnico selecionado não está ativo ou não possui perfil Técnico.'];
+        if (!$tecnico) {
+            return ['ok' => false, 'error' => 'O técnico selecionado não está ativo ou não foi encontrado.'];
+        }
+
+        $perfilTecnico = !empty($tecnico['perfil_id'])
+            ? PerfilAcesso::findById((int)$tecnico['perfil_id'])
+            : PerfilAcesso::findByName((string)($tecnico['perfil_acesso'] ?? ''));
+
+        if (!$perfilTecnico || (int)$perfilTecnico['ativo'] !== 1 || empty($perfilTecnico['is_tecnico'])) {
+            return ['ok' => false, 'error' => "O usuário {$tecnico['nome_completo']} não possui um perfil ativo com permissão de atuação como Técnico em campo."];
         }
 
         if (empty($tecnico['faixa_horas_id'])) {

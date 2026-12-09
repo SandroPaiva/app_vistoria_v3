@@ -1,3 +1,10 @@
+<?php
+$empresaCfgPdf = \app\Models\EmpresaConfig::get();
+$empresaNomePdf = \app\Models\EmpresaConfig::getNomeSistema($empresaCfgPdf);
+$empresaLogoPdf = (empty($empresaCfgPdf['ignorar_logo']) && !empty($empresaCfgPdf['logo_path']))
+    ? (BASE_URL . $empresaCfgPdf['logo_path'])
+    : null;
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -5,7 +12,7 @@
     <title><?= htmlspecialchars($pageTitle) ?></title>
     <style>
         :root {
-            --pilkington-green: #035A38;
+            --brand-green: #035A38;
             --dark: #024229;
             --mid: #4A4A4A;
             --light: #F7F8F8;
@@ -33,15 +40,15 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 2px solid var(--pilkington-green);
+            border-bottom: 2px solid var(--brand-green);
             padding-bottom: 10px;
             margin-bottom: 20px;
         }
 
         .header h1 {
-            color: var(--pilkington-green);
+            color: var(--brand-green);
             margin: 0;
-            font-size: 24pt;
+            font-size: 22pt;
         }
 
         .header .doc-info {
@@ -55,7 +62,7 @@
             padding: 5px 10px;
             font-weight: bold;
             font-size: 14pt;
-            border-left: 4px solid var(--pilkington-green);
+            border-left: 4px solid var(--brand-green);
             margin-top: 20px;
             margin-bottom: 10px;
         }
@@ -138,9 +145,19 @@
     <div class="a4-container">
         <!-- HEADER -->
         <div class="header">
-            <div>
-                <h1>Pilkington</h1>
-                <p style="margin: 0; font-size: 12pt; color: var(--mid);">Relatório de Serviço</p>
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <?php if ($empresaLogoPdf): ?>
+                    <img src="<?= htmlspecialchars($empresaLogoPdf) ?>" alt="<?= htmlspecialchars($empresaNomePdf) ?>" style="max-height: 55px; max-width: 140px; object-fit: contain;">
+                <?php endif; ?>
+                <div>
+                    <h1><?= htmlspecialchars($empresaNomePdf) ?></h1>
+                    <p style="margin: 0; font-size: 11pt; color: var(--mid);">
+                        Relatório de Serviço
+                        <?php if (empty($empresaCfgPdf['ignorar_cnpj']) && !empty($empresaCfgPdf['cnpj'])): ?>
+                            • CNPJ: <?= htmlspecialchars($empresaCfgPdf['cnpj']) ?>
+                        <?php endif; ?>
+                    </p>
+                </div>
             </div>
             <div class="doc-info">
                 Serviço ID: <strong>#<?= str_pad($vistoria['id'], 5, '0', STR_PAD_LEFT) ?></strong><br>
@@ -252,7 +269,7 @@
         <div class="page-break"></div>
         <div class="section-title">Termo de Aceite e Assinatura</div>
         <p style="font-size: 11pt; text-align: justify;">
-            Declaro, para os devidos fins, que o serviço especificado neste relatório foi executado conforme os padrões de qualidade e segurança estabelecidos pela Pilkington. O veículo foi entregue e inspecionado após o serviço/troca dos itens listados acima.
+            Declaro, para os devidos fins, que o serviço especificado neste relatório foi executado conforme os padrões de qualidade e segurança estabelecidos pela empresa <strong><?= htmlspecialchars($empresaNomePdf) ?></strong>. O veículo foi entregue e inspecionado após o serviço/troca dos itens listados acima.
         </p>
 
         <div class="signature-box">

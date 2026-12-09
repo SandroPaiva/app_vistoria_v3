@@ -58,7 +58,7 @@
         </div>
 
         <div class="form-group" style="margin-top: 1rem;">
-            <label class="form-label" for="item_reparo_id">Item de Serviço Alvo (Catálogo Pilkington) *</label>
+            <label class="form-label" for="item_reparo_id">Item de Serviço Alvo *</label>
             <select name="item_reparo_id" id="item_reparo_id" class="form-control" required>
                 <option value="">Selecione um item de serviço...</option>
                 <?php foreach ($itens as $i): ?>

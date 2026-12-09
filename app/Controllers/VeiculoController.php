@@ -8,11 +8,12 @@ use app\Models\ItemReparo;
 use app\Models\Usuario;
 use app\Models\Vistoria;
 use app\Models\FaixaHora;
+use app\Models\PerfilAcesso;
 
 class VeiculoController extends Controller {
     public function index() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('veiculos.ver');
 
         $veiculos = Veiculo::allWithItem();
 
@@ -28,7 +29,7 @@ class VeiculoController extends Controller {
 
     public function create() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('veiculos.criar');
 
         $itens = ItemReparo::allActive();
         $tecnicos = Usuario::getActiveTecnicos();
@@ -46,7 +47,7 @@ class VeiculoController extends Controller {
 
     public function store() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('veiculos.criar');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $itemReparoId = !empty($_POST['item_reparo_id']) ? (int)$_POST['item_reparo_id'] : null;
@@ -112,7 +113,7 @@ class VeiculoController extends Controller {
 
     public function edit($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('veiculos.editar');
 
         $veiculo = Veiculo::findById((int)$id);
 
@@ -140,7 +141,7 @@ class VeiculoController extends Controller {
 
     public function update() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('veiculos.editar');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int)($_POST['id'] ?? 0);
@@ -214,7 +215,7 @@ class VeiculoController extends Controller {
 
     public function deactivate($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('veiculos.status');
 
         Veiculo::deactivate((int)$id);
         $_SESSION['flash_success'] = 'Veículo desativado com sucesso.';
@@ -223,7 +224,7 @@ class VeiculoController extends Controller {
 
     public function activate($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('veiculos.status');
 
         Veiculo::activate((int)$id);
         $_SESSION['flash_success'] = 'Veículo reativado com sucesso.';
@@ -234,9 +235,9 @@ class VeiculoController extends Controller {
         $this->requireLogin();
 
         $id = (int)$id;
-        if (isset($_SESSION['user_profile']) && $_SESSION['user_profile'] === 'Técnico') {
-            if (!Vistoria::tecnicoHasAccessToVeiculo($id, (int)$_SESSION['user_id'])) {
-                $_SESSION['flash_error'] = 'Acesso negado. Você só pode visualizar veículos vinculados aos seus serviços.';
+        if (!PerfilAcesso::can('veiculos.ver')) {
+            if (!PerfilAcesso::can('servicos.ver_proprios') || !Vistoria::tecnicoHasAccessToVeiculo($id, (int)$_SESSION['user_id'])) {
+                $_SESSION['flash_error'] = 'Acesso negado. Você não tem permissão para visualizar este veículo.';
                 $this->redirect('/vistorias');
             }
         }
@@ -265,7 +266,7 @@ class VeiculoController extends Controller {
 
     public function novoServicoForm($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('veiculos.novo_servico');
 
         $id = (int)$id;
         $veiculo = Veiculo::findByIdWithItem($id);
@@ -294,7 +295,7 @@ class VeiculoController extends Controller {
 
     public function storeNovoServico() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('veiculos.novo_servico');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $veiculoId = (int)($_POST['veiculo_id'] ?? 0);

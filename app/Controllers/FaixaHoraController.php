@@ -9,7 +9,7 @@ use Exception;
 class FaixaHoraController extends Controller {
     public function index() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('faixas.ver');
 
         $faixas = FaixaHora::all();
 
@@ -25,7 +25,7 @@ class FaixaHoraController extends Controller {
 
     public function create() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('faixas.criar');
 
         $data = [
             'pageTitle' => 'Nova Faixa de Horas',
@@ -40,7 +40,7 @@ class FaixaHoraController extends Controller {
 
     public function store() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('faixas.criar');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nome = trim($_POST['nome'] ?? '');
@@ -75,7 +75,7 @@ class FaixaHoraController extends Controller {
 
     public function edit($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('faixas.editar');
 
         $faixa = FaixaHora::findById((int)$id);
         if (!$faixa) {
@@ -97,7 +97,7 @@ class FaixaHoraController extends Controller {
 
     public function update() {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('faixas.editar');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int)($_POST['id'] ?? 0);
@@ -140,7 +140,7 @@ class FaixaHoraController extends Controller {
 
     public function deactivate($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('faixas.status');
 
         FaixaHora::deactivate((int)$id);
         $_SESSION['flash_success'] = 'Faixa de horas desativada com sucesso.';
@@ -149,7 +149,7 @@ class FaixaHoraController extends Controller {
 
     public function activate($id) {
         $this->requireLogin();
-        $this->hasPermission(['Administrador', 'Gerente', 'Supervisor']);
+        $this->requirePermission('faixas.status');
 
         FaixaHora::activate((int)$id);
         $_SESSION['flash_success'] = 'Faixa de horas reativada com sucesso.';

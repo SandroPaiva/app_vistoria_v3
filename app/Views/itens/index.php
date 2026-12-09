@@ -2,9 +2,11 @@
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 15px;">
         <div>
             <h3 style="margin: 0;">Catálogo de Itens de Serviço</h3>
-            <p style="color: var(--color-mid); font-size: 13px; margin: 4px 0 0 0;">Catálogo oficial de vidros e tipos de reparo oferecidos pela Pilkington.</p>
+            <p style="color: var(--color-mid); font-size: 13px; margin: 4px 0 0 0;">Catálogo oficial de vidros e tipos de reparo oferecidos pela empresa.</p>
         </div>
-        <a href="<?= BASE_URL ?>/itens/novo" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Novo Item</a>
+        <?php if (\app\Models\PerfilAcesso::can('itens.criar')): ?>
+            <a href="<?= BASE_URL ?>/itens/novo" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Novo Item</a>
+        <?php endif; ?>
     </div>
 
     <div class="table-responsive">
@@ -27,7 +29,7 @@
                 <tr>
                     <td><?= $i['id'] ?></td>
                     <td>
-                        <span class="badge" style="background: <?= $i['tipo_reparo'] === 'Troca completa' ? 'var(--color-primary)' : 'var(--color-mid)' ?>;">
+                        <span class="badge" style="color: <?= $i['tipo_reparo'] === 'Troca completa' ? 'var(--color-primary)' : 'var(--color-mid)' ?>;">
                             <?= htmlspecialchars($i['tipo_reparo']) ?>
                         </span>
                     </td>
@@ -41,11 +43,18 @@
                         <?php endif; ?>
                     </td>
                     <td>
-                        <a href="<?= BASE_URL ?>/itens/editar/<?= $i['id'] ?>" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;" title="Editar"><i class="fa-solid fa-edit"></i></a>
-                        <?php if ($i['ativo'] == 1): ?>
-                            <a href="<?= BASE_URL ?>/itens/desativar/<?= $i['id'] ?>" class="btn btn-danger" style="padding: 4px 10px; font-size: 11px;" onclick="return confirm('Deseja realmente desativar este item de serviço?')" title="Desativar"><i class="fa-solid fa-trash"></i></a>
-                        <?php else: ?>
-                            <a href="<?= BASE_URL ?>/itens/ativar/<?= $i['id'] ?>" class="btn btn-reativar" style="padding: 4px 10px; font-size: 11px;" onclick="return confirm('Deseja reativar este item?')" title="Reativar"><i class="fa-solid fa-check"></i> Reativar</a>
+                        <?php if (\app\Models\PerfilAcesso::can('itens.editar')): ?>
+                            <a href="<?= BASE_URL ?>/itens/editar/<?= $i['id'] ?>" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;" title="Editar"><i class="fa-solid fa-edit"></i></a>
+                        <?php endif; ?>
+                        <?php if (\app\Models\PerfilAcesso::can('itens.status')): ?>
+                            <?php if ($i['ativo'] == 1): ?>
+                                <a href="<?= BASE_URL ?>/itens/desativar/<?= $i['id'] ?>" class="btn btn-danger" style="padding: 4px 10px; font-size: 11px;" onclick="return confirm('Deseja realmente desativar este item de serviço?')" title="Desativar"><i class="fa-solid fa-trash"></i></a>
+                            <?php else: ?>
+                                <a href="<?= BASE_URL ?>/itens/ativar/<?= $i['id'] ?>" class="btn btn-reativar" style="padding: 4px 10px; font-size: 11px;" onclick="return confirm('Deseja reativar este item?')" title="Reativar"><i class="fa-solid fa-check"></i> Reativar</a>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                        <?php if (!\app\Models\PerfilAcesso::canAny(['itens.editar', 'itens.status'])): ?>
+                            <span style="color: var(--color-mid); font-size: 11px;">Visualização</span>
                         <?php endif; ?>
                     </td>
                 </tr>

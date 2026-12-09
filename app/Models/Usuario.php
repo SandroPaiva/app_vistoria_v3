@@ -26,35 +26,36 @@ class Usuario extends Model {
         return $user ?: null;
     }
 
-    public static function all(?string $userProfile = null): array {
+    public static function all(bool $includeAdminProfiles = true): array {
         $db = self::getDb();
-        if ($userProfile === 'Gerente') {
-            $query = "
-                SELECT u.*, fh.nome as faixa_horas_nome, fh.ativo as faixa_horas_ativo
-                FROM usuarios u
-                LEFT JOIN faixas_horas fh ON u.faixa_horas_id = fh.id
-                WHERE u.perfil_acesso IN ('Supervisor', 'Técnico')
-                ORDER BY u.nome_completo
-            ";
-        } else {
-            $query = "
-                SELECT u.*, fh.nome as faixa_horas_nome, fh.ativo as faixa_horas_ativo
-                FROM usuarios u
-                LEFT JOIN faixas_horas fh ON u.faixa_horas_id = fh.id
-                ORDER BY u.nome_completo
-            ";
-        }
-        return $db->query($query)->fetchAll();
-    }
+        $sql = "
+            SELECT u.*,
+                   fh.nome as faixa_horas_nome,
+                   fh.ativo as faixa_horas_ativo,
+                   COALESCE(pa.nome, u.perfil_acesso) as perfil_nome_atual,
+                   COALESCE(pa.ativo, 1) as perfil_ativo,
+                   EXISTS (
+                       SELECT 1 FROM perfil_permissoes pp
+                       WHERE pp.perfil_id = u.perfil_id AND pp.permissao = 'servicos.atuar_tecnico'
+                   ) as atua_como_tecnico
+            FROM usuarios u
+            LEFT JOIN faixas_horas fh ON u.faixa_horas_id = fh.id
+            LEFT JOIN perfis_acesso pa ON u.perfil_id = pa.id
+        ";
 
-    public static function allActive(?string $userProfile = null): array {
-        $db = self::getDb();
-        if ($userProfile === 'Gerente') {
-            $query = "SELECT * FROM usuarios WHERE ativo = 1 AND perfil_acesso IN ('Supervisor', 'Técnico') ORDER BY nome_completo";
-        } else {
-            $query = "SELECT * FROM usuarios WHERE ativo = 1 ORDER BY nome_completo";
+        if (!$includeAdminProfiles) {
+            $sql .= "
+                WHERE COALESCE(pa.is_admin_master, 0) = 0
+                  AND NOT EXISTS (
+                      SELECT 1 FROM perfil_permissoes pp2
+                      WHERE pp2.perfil_id = u.perfil_id
+                        AND pp2.permissao IN ('perfis.gerenciar', 'usuarios.gerenciar_admin')
+                  )
+            ";
         }
-        return $db->query($query)->fetchAll();
+
+        $sql .= " ORDER BY u.nome_completo";
+        return $db->query($sql)->fetchAll();
     }
 
     public static function getActiveTecnicos(?int $specificId = null): array {
@@ -70,27 +71,41 @@ class Usuario extends Model {
             return $stmt->fetchAll();
         }
 
+        // Qualquer usuário ativo cujo perfil ativo possua a permissão 'servicos.atuar_tecnico'
         return $db->query("
             SELECT u.id, u.nome_completo, u.faixa_horas_id, fh.nome as faixa_horas_nome
             FROM usuarios u
+            JOIN perfis_acesso pa ON u.perfil_id = pa.id AND pa.ativo = 1
+            JOIN perfil_permissoes pp ON pp.perfil_id = pa.id AND pp.permissao = 'servicos.atuar_tecnico'
             LEFT JOIN faixas_horas fh ON u.faixa_horas_id = fh.id
-            WHERE u.ativo = 1 AND u.perfil_acesso = 'Técnico'
+            WHERE u.ativo = 1
             ORDER BY u.nome_completo
         ")->fetchAll();
     }
 
     public static function create(array $data): bool {
         $db = self::getDb();
+        $perfilId = !empty($data['perfil_id']) ? (int)$data['perfil_id'] : null;
+        $perfilNome = $data['perfil_acesso'] ?? '';
+
+        if ($perfilId === null && $perfilNome !== '') {
+            $p = PerfilAcesso::findByName($perfilNome);
+            if ($p) {
+                $perfilId = (int)$p['id'];
+            }
+        }
+
         $stmt = $db->prepare("
-            INSERT INTO usuarios (nome_completo, email, login, senha_hash, perfil_acesso, faixa_horas_id, ativo)
-            VALUES (:nome, :email, :login, :senha, :perfil, :faixa_horas_id, :ativo)
+            INSERT INTO usuarios (nome_completo, email, login, senha_hash, perfil_acesso, perfil_id, faixa_horas_id, ativo)
+            VALUES (:nome, :email, :login, :senha, :perfil, :perfil_id, :faixa_horas_id, :ativo)
         ");
         return $stmt->execute([
             ':nome' => $data['nome_completo'],
             ':email' => $data['email'],
             ':login' => $data['login'],
             ':senha' => $data['senha_hash'],
-            ':perfil' => $data['perfil_acesso'],
+            ':perfil' => $perfilNome,
+            ':perfil_id' => $perfilId,
             ':faixa_horas_id' => !empty($data['faixa_horas_id']) ? (int)$data['faixa_horas_id'] : null,
             ':ativo' => isset($data['ativo']) ? (int)$data['ativo'] : 1
         ]);
@@ -101,6 +116,7 @@ class Usuario extends Model {
         $hasPassword = !empty($data['senha_hash']);
         $hasAtivo = isset($data['ativo']);
         $hasFaixa = array_key_exists('faixa_horas_id', $data);
+        $hasPerfilId = array_key_exists('perfil_id', $data);
 
         $fields = [
             'nome_completo = :nome',
@@ -115,6 +131,11 @@ class Usuario extends Model {
             ':perfil' => $data['perfil_acesso'],
             ':id' => $id
         ];
+
+        if ($hasPerfilId) {
+            $fields[] = 'perfil_id = :perfil_id';
+            $params[':perfil_id'] = !empty($data['perfil_id']) ? (int)$data['perfil_id'] : null;
+        }
 
         if ($hasFaixa) {
             $fields[] = 'faixa_horas_id = :faixa_horas_id';

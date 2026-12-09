@@ -1,5 +1,5 @@
 /**
- * Pilkington V3 - Disponibilidade Dinâmica de Técnicos no Agendamento
+ * Sistema de Vistoria V3 - Disponibilidade Dinâmica de Técnicos no Agendamento
  * Filtra o select de técnicos conforme a Faixa de Horas (dias da semana + blocos de Serviço)
  * e oculta técnicos que já possuem serviço agendado no mesmo horário.
  */

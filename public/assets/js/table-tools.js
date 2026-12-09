@@ -1,5 +1,5 @@
 /**
- * Pilkington V3 - Table Tools
+ * Sistema de Vistoria V3 - Table Tools
  * Gerencia filtros universais (pesquisa em tempo real + filtro Ativo=SIM)
  * e ordenação bidirecional (crescente/decrescente) em todas as colunas.
  */
