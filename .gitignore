@@ -1,5 +1,8 @@
 .env
 *.log
+*.bak
 public/assets/img/*.jpg
+public/assets/img/*.jpeg
 public/assets/img/*.png
 public/assets/img/*.gif
+public/assets/img/*.webp

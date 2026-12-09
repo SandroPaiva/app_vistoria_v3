@@ -1,0 +1,12 @@
+# Proteção de arquivos sensíveis e diretórios internos
+Options -Indexes
+
+<FilesMatch "(^\.env|^\.git|database\.sql$|migrate\.php$|\.md$|\.bak$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
