@@ -3,7 +3,6 @@
 namespace app\Models;
 
 use app\Core\Model;
-use PDO;
 
 class Usuario extends Model {
     public static function findByLogin(string $login): ?array {
@@ -30,9 +29,20 @@ class Usuario extends Model {
     public static function all(?string $userProfile = null): array {
         $db = self::getDb();
         if ($userProfile === 'Gerente') {
-            $query = "SELECT * FROM usuarios WHERE perfil_acesso IN ('Supervisor', 'Técnico') ORDER BY nome_completo";
+            $query = "
+                SELECT u.*, fh.nome as faixa_horas_nome, fh.ativo as faixa_horas_ativo
+                FROM usuarios u
+                LEFT JOIN faixas_horas fh ON u.faixa_horas_id = fh.id
+                WHERE u.perfil_acesso IN ('Supervisor', 'Técnico')
+                ORDER BY u.nome_completo
+            ";
         } else {
-            $query = "SELECT * FROM usuarios ORDER BY nome_completo";
+            $query = "
+                SELECT u.*, fh.nome as faixa_horas_nome, fh.ativo as faixa_horas_ativo
+                FROM usuarios u
+                LEFT JOIN faixas_horas fh ON u.faixa_horas_id = fh.id
+                ORDER BY u.nome_completo
+            ";
         }
         return $db->query($query)->fetchAll();
     }
@@ -50,19 +60,30 @@ class Usuario extends Model {
     public static function getActiveTecnicos(?int $specificId = null): array {
         $db = self::getDb();
         if ($specificId !== null) {
-            $stmt = $db->prepare("SELECT id, nome_completo FROM usuarios WHERE id = :id AND ativo = 1");
+            $stmt = $db->prepare("
+                SELECT u.id, u.nome_completo, u.faixa_horas_id, fh.nome as faixa_horas_nome
+                FROM usuarios u
+                LEFT JOIN faixas_horas fh ON u.faixa_horas_id = fh.id
+                WHERE u.id = :id AND u.ativo = 1
+            ");
             $stmt->execute([':id' => $specificId]);
             return $stmt->fetchAll();
         }
 
-        return $db->query("SELECT id, nome_completo FROM usuarios WHERE ativo = 1 AND perfil_acesso = 'Técnico' ORDER BY nome_completo")->fetchAll();
+        return $db->query("
+            SELECT u.id, u.nome_completo, u.faixa_horas_id, fh.nome as faixa_horas_nome
+            FROM usuarios u
+            LEFT JOIN faixas_horas fh ON u.faixa_horas_id = fh.id
+            WHERE u.ativo = 1 AND u.perfil_acesso = 'Técnico'
+            ORDER BY u.nome_completo
+        ")->fetchAll();
     }
 
     public static function create(array $data): bool {
         $db = self::getDb();
         $stmt = $db->prepare("
-            INSERT INTO usuarios (nome_completo, email, login, senha_hash, perfil_acesso, ativo) 
-            VALUES (:nome, :email, :login, :senha, :perfil, :ativo)
+            INSERT INTO usuarios (nome_completo, email, login, senha_hash, perfil_acesso, faixa_horas_id, ativo)
+            VALUES (:nome, :email, :login, :senha, :perfil, :faixa_horas_id, :ativo)
         ");
         return $stmt->execute([
             ':nome' => $data['nome_completo'],
@@ -70,6 +91,7 @@ class Usuario extends Model {
             ':login' => $data['login'],
             ':senha' => $data['senha_hash'],
             ':perfil' => $data['perfil_acesso'],
+            ':faixa_horas_id' => !empty($data['faixa_horas_id']) ? (int)$data['faixa_horas_id'] : null,
             ':ativo' => isset($data['ativo']) ? (int)$data['ativo'] : 1
         ]);
     }
@@ -78,6 +100,7 @@ class Usuario extends Model {
         $db = self::getDb();
         $hasPassword = !empty($data['senha_hash']);
         $hasAtivo = isset($data['ativo']);
+        $hasFaixa = array_key_exists('faixa_horas_id', $data);
 
         $fields = [
             'nome_completo = :nome',
@@ -92,6 +115,11 @@ class Usuario extends Model {
             ':perfil' => $data['perfil_acesso'],
             ':id' => $id
         ];
+
+        if ($hasFaixa) {
+            $fields[] = 'faixa_horas_id = :faixa_horas_id';
+            $params[':faixa_horas_id'] = !empty($data['faixa_horas_id']) ? (int)$data['faixa_horas_id'] : null;
+        }
 
         if ($hasPassword) {
             $fields[] = 'senha_hash = :senha';

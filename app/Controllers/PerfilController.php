@@ -45,7 +45,8 @@ class PerfilController extends Controller {
                 $this->redirect('/perfil');
             }
 
-            if (mb_strlen($novoNome) < 3) {
+            $nomeLen = function_exists('mb_strlen') ? mb_strlen($novoNome, 'UTF-8') : strlen($novoNome);
+            if ($nomeLen < 3) {
                 $_SESSION['flash_error'] = 'O nome deve conter pelo menos 3 caracteres.';
                 $this->redirect('/perfil');
             }

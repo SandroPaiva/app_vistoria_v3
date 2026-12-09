@@ -577,6 +577,22 @@ function getServiceDate(item) {
     return null;
 }
 
+// Helper para formatar duração em minutos (ex: 90 -> 01h30)
+function formatDuracao(mins) {
+    const m = parseInt(mins, 10) || 60;
+    const h = String(Math.floor(m / 60)).padStart(2, '0');
+    const r = String(m % 60).padStart(2, '0');
+    return `${h}h${r}`;
+}
+
+function getServiceEndTime(item) {
+    const time = getServiceTime(item);
+    if (!time || !time.includes(':')) return '';
+    const [h, m] = time.split(':').map(Number);
+    const total = (h * 60 + m + (parseInt(item.duracao_minutos, 10) || 60)) % 1440;
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
 // Helper para obter o horário HH:mm de um serviço
 function getServiceTime(item) {
     const dt = item.data_agendamento || item.data_inicio || item.data_criacao;
@@ -660,8 +676,16 @@ function renderScheduledList(dateStr) {
         }
 
         const motivoTag = item.motivo_servico 
-            ? `<span class="badge" style="background: var(--color-secondary); font-size: 9px; margin-left: 4px;">${escapeHtml(item.motivo_servico)}</span>` 
+            ? `<span class="badge" style="background: var(--color-dark-mid); font-size: 9px; margin-left: 4px;">${escapeHtml(item.motivo_servico)}</span>` 
             : '';
+
+        const localServ = item.local_servico === 'Externo' ? 'Externo' : 'Interno';
+        const localBadge = localServ === 'Externo'
+            ? `<span class="badge" style="background: #0277BD; font-size: 9px; margin-left: 4px;"><i class="fa-solid fa-house-user"></i> Externo</span>`
+            : `<span class="badge" style="background: #035A38; font-size: 9px; margin-left: 4px;"><i class="fa-solid fa-store"></i> Interno</span>`;
+
+        const endTime = getServiceEndTime(item);
+        const duracaoTxt = formatDuracao(item.duracao_minutos);
 
         const servicoInfo = (item.tipo_reparo || item.classificacao_vidro)
             ? `${item.tipo_reparo || ''} ${item.classificacao_vidro ? '• ' + item.classificacao_vidro : ''}`
@@ -669,14 +693,15 @@ function renderScheduledList(dateStr) {
 
         html += `
             <div class="agenda-card">
-                <div class="agenda-card-time">
-                    <i class="fa-regular fa-clock"></i>
-                    <span>${time}</span>
+                <div class="agenda-card-time" style="flex-direction: column; align-items: flex-start; gap: 2px; min-width: 92px;">
+                    <div><i class="fa-regular fa-clock"></i> <span>${time}${endTime ? '–' + endTime : ''}</span></div>
+                    <small style="font-size: 10px; color: var(--color-mid); font-weight: 600;">${duracaoTxt}</small>
                 </div>
                 <div class="agenda-card-body">
                     <div class="vehicle-title">
                         <span class="badge" style="background: var(--color-primary-dark); font-size: 10px; margin-right: 4px;">${escapeHtml(item.placa)}</span>
                         ${escapeHtml(item.fabricante || '')} ${escapeHtml(item.modelo || '')}
+                        ${localBadge}
                         ${motivoTag}
                     </div>
                     <div class="vehicle-info">
@@ -830,8 +855,8 @@ document.addEventListener('DOMContentLoaded', function () {
     renderCalendar();
     renderScheduledList(selectedDate);
 
-    // Sincroniza badge de total no botão Hoje
-    const totalHoje = eventsByDate[hojeStr] ? eventsByDate[hojeStr].length : 0;
+    // Sincroniza badge de total no botão Hoje (somente agendados/em andamento do dia atual)
+    const totalHoje = (eventsByDate[hojeStr] || []).filter(item => item.status === 'Agendado' || item.status === 'Em Andamento').length;
     const badgeHoje = document.getElementById('badge-total-hoje');
     if (badgeHoje) {
         badgeHoje.textContent = totalHoje;

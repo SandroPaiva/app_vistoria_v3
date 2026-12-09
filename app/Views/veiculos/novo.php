@@ -58,9 +58,9 @@
         </div>
 
         <div class="form-group" style="margin-top: 1rem;">
-            <label class="form-label" for="item_reparo_id">Item de Serviço Alvo (Catálogo Pilkington)</label>
-            <select name="item_reparo_id" id="item_reparo_id" class="form-control">
-                <option value="">Selecione um item (ou cadastre depois)...</option>
+            <label class="form-label" for="item_reparo_id">Item de Serviço Alvo (Catálogo Pilkington) *</label>
+            <select name="item_reparo_id" id="item_reparo_id" class="form-control" required>
+                <option value="">Selecione um item de serviço...</option>
                 <?php foreach ($itens as $i): ?>
                     <option value="<?= $i['id'] ?>">
                         <?= htmlspecialchars($i['tipo_reparo'] . ' - ' . $i['classificacao_vidro']) ?>
@@ -77,10 +77,29 @@
             <p style="font-size: 13px; color: var(--color-mid); margin-bottom: 15px;">
                 Deseja programar um atendimento para este veículo agora? Ao preencher a data e técnico, um agendamento será criado automaticamente.
             </p>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" for="data_agendamento">Data e Horário do Agendamento</label>
                     <input type="datetime-local" name="data_agendamento" id="data_agendamento" class="form-control">
+                </div>
+
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="duracao_minutos">Tempo de Serviço *</label>
+                    <select name="duracao_minutos" id="duracao_minutos" class="form-control" required>
+                        <?php foreach (\app\Models\FaixaHora::DURACOES_MINUTOS as $min): ?>
+                            <option value="<?= $min ?>" <?= $min === 60 ? 'selected' : '' ?>>
+                                <?= \app\Models\FaixaHora::formatDuracao($min) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="local_servico">Local do Serviço *</label>
+                    <select name="local_servico" id="local_servico" class="form-control" required>
+                        <option value="Interno" selected>Interno (Na loja)</option>
+                        <option value="Externo">Externo (Fora / Cliente)</option>
+                    </select>
                 </div>
 
                 <div class="form-group" style="margin: 0;">
@@ -88,13 +107,14 @@
                     <select name="tecnico_agendado_id" id="tecnico_agendado_id" class="form-control">
                         <option value="">Selecione o técnico responsável...</option>
                         <?php foreach ($tecnicos as $t): ?>
-                            <option value="<?= $t['id'] ?>">
-                                <?= htmlspecialchars($t['nome_completo']) ?>
+                            <option value="<?= (int)$t['id'] ?>">
+                                <?= htmlspecialchars($t['nome_completo'] . (!empty($t['faixa_horas_nome']) ? ' (' . $t['faixa_horas_nome'] . ')' : '')) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
             </div>
+            <div id="disponibilidadeFeedback" style="display: none; margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600;"></div>
         </div>
 
         <div style="margin-top: 2rem;">
@@ -103,3 +123,17 @@
         </div>
     </form>
 </div>
+
+<script src="<?= BASE_URL ?>/assets/js/agendamento-disponibilidade.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    initAgendamentoDisponibilidade({
+        baseUrl: '<?= BASE_URL ?>',
+        dateInputId: 'data_agendamento',
+        duracaoSelectId: 'duracao_minutos',
+        tecnicoSelectId: 'tecnico_agendado_id',
+        feedbackId: 'disponibilidadeFeedback',
+        requireTecnicoWhenDated: true
+    });
+});
+</script>

@@ -1,4 +1,15 @@
 <?php
+ini_set('session.use_strict_mode', '1');
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => $isHttps,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
 session_start();
 
 define('BASE_PATH', dirname(__DIR__));
@@ -20,6 +31,10 @@ require_php_files(APP_PATH . '/Core');
 
 // Carregar variáveis de ambiente (.env)
 \app\Core\Env::load(BASE_PATH . '/.env');
+
+// Definir fuso horário da aplicação (evita virada de dia antecipada em UTC)
+$appTimezone = getenv('APP_TIMEZONE') ?: ($_ENV['APP_TIMEZONE'] ?? 'America/Sao_Paulo');
+date_default_timezone_set($appTimezone);
 
 // Helper para requerir arquivos
 function require_php_files($dir) {
@@ -95,6 +110,16 @@ $router->get('/itens/editar/{id}', 'ItemController@edit');
 $router->post('/itens/update', 'ItemController@update');
 $router->get('/itens/desativar/{id}', 'ItemController@deactivate');
 $router->get('/itens/ativar/{id}', 'ItemController@activate');
+
+// Faixas de Horas e Disponibilidade de Agendamento
+$router->get('/faixas-horas', 'FaixaHoraController@index');
+$router->get('/faixas-horas/novo', 'FaixaHoraController@create');
+$router->post('/faixas-horas/store', 'FaixaHoraController@store');
+$router->get('/faixas-horas/editar/{id}', 'FaixaHoraController@edit');
+$router->post('/faixas-horas/update', 'FaixaHoraController@update');
+$router->get('/faixas-horas/desativar/{id}', 'FaixaHoraController@deactivate');
+$router->get('/faixas-horas/ativar/{id}', 'FaixaHoraController@activate');
+$router->get('/api/tecnicos-disponiveis', 'FaixaHoraController@tecnicosDisponiveis');
 
 // Dispatch
 $url = isset($_GET['url']) ? $_GET['url'] : (isset($_SERVER['PATH_INFO']) ? $_SERVER['PATH_INFO'] : '/');

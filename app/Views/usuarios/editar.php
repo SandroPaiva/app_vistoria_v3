@@ -5,8 +5,8 @@
     </div>
 
     <form action="<?= BASE_URL ?>/usuarios/update" method="POST">
-        <input type="hidden" name="id" value="<?= htmlspecialchars($usuario['id']) ?>">
-        
+        <input type="hidden" name="id" value="<?= htmlspecialchars((string)$usuario['id']) ?>">
+
         <div class="form-group">
             <label class="form-label" for="nome_completo">Nome Completo *</label>
             <input type="text" name="nome_completo" id="nome_completo" class="form-control" value="<?= htmlspecialchars($usuario['nome_completo']) ?>" required>
@@ -17,7 +17,7 @@
             <input type="email" name="email" id="email" class="form-control" value="<?= htmlspecialchars($usuario['email']) ?>" required>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
             <div class="form-group">
                 <label class="form-label" for="login">Login de Acesso *</label>
                 <input type="text" name="login" id="login" class="form-control" value="<?= htmlspecialchars($usuario['login']) ?>" required autocomplete="new-password">
@@ -29,7 +29,7 @@
             </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
             <div class="form-group">
                 <label class="form-label" for="perfil_acesso">Perfil de Acesso *</label>
                 <select name="perfil_acesso" id="perfil_acesso" class="form-control" required>
@@ -46,10 +46,41 @@
             <div class="form-group">
                 <label class="form-label" for="ativo">Status do Usuário *</label>
                 <select name="ativo" id="ativo" class="form-control" required>
-                    <option value="1" <?= $usuario['ativo'] == 1 ? 'selected' : '' ?>>Ativo</option>
-                    <option value="0" <?= $usuario['ativo'] == 0 ? 'selected' : '' ?>>Inativo</option>
+                    <option value="1" <?= (int)$usuario['ativo'] === 1 ? 'selected' : '' ?>>Ativo</option>
+                    <option value="0" <?= (int)$usuario['ativo'] === 0 ? 'selected' : '' ?>>Inativo</option>
                 </select>
             </div>
+        </div>
+
+        <!-- Seleção de Faixa de Horas (somente para perfil Técnico) -->
+        <div class="form-group" id="faixaHorasGroup" style="display: <?= $usuario['perfil_acesso'] === 'Técnico' ? 'block' : 'none' ?>; background: var(--color-surface); padding: 16px; border-radius: var(--radius-md); border-left: 4px solid var(--color-primary);">
+            <label class="form-label" for="faixa_horas_id">
+                <i class="fa-solid fa-clock text-primary"></i> Faixa de Horas / Turno do Técnico <?= !empty($faixasHoras) ? '*' : '' ?>
+            </label>
+            <?php if (empty($faixasHoras)): ?>
+                <p style="font-size: 13px; color: var(--color-warning); margin: 0;">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Nenhuma faixa de horas ativa cadastrada ainda.
+                    <a href="<?= BASE_URL ?>/faixas-horas/novo" style="color: var(--color-primary); font-weight: 700;">Cadastre uma faixa de horas aqui</a>.
+                </p>
+            <?php else: ?>
+                <select name="faixa_horas_id" id="faixa_horas_id" class="form-control">
+                    <option value="">Selecione a faixa de horas de trabalho...</option>
+                    <?php foreach ($faixasHoras as $fh): ?>
+                        <?php
+                            $summary = \app\Models\FaixaHora::formatOptionSummary($fh);
+                            if ((int)$fh['ativo'] === 0) {
+                                $summary = '[INATIVA] ' . $summary;
+                            }
+                        ?>
+                        <option value="<?= (int)$fh['id'] ?>" <?= ((int)($usuario['faixa_horas_id'] ?? 0) === (int)$fh['id']) ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($summary) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <small style="display: block; margin-top: 6px; color: var(--color-mid);">
+                    Define em quais dias da semana e horários este técnico ficará disponível para agendamento de serviços.
+                </small>
+            <?php endif; ?>
         </div>
 
         <div style="margin-top: 2rem;">
@@ -58,3 +89,25 @@
         </div>
     </form>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const perfilSelect = document.getElementById('perfil_acesso');
+    const faixaGroup = document.getElementById('faixaHorasGroup');
+    const faixaSelect = document.getElementById('faixa_horas_id');
+
+    function toggleFaixaHoras() {
+        const isTecnico = perfilSelect.value === 'Técnico';
+        faixaGroup.style.display = isTecnico ? 'block' : 'none';
+        if (faixaSelect) {
+            faixaSelect.required = isTecnico;
+            if (!isTecnico) {
+                faixaSelect.value = '';
+            }
+        }
+    }
+
+    perfilSelect.addEventListener('change', toggleFaixaHoras);
+    toggleFaixaHoras();
+});
+</script>

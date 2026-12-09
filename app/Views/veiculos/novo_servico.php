@@ -24,7 +24,7 @@
         <input type="hidden" name="veiculo_placa" value="<?= htmlspecialchars($veiculo['placa']) ?>">
         <input type="hidden" name="veiculo_tipo" value="<?= htmlspecialchars($veiculo['tipo_veiculo']) ?>">
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
             <div class="form-group">
                 <label class="form-label" for="motivo_servico">Motivo do Atendimento *</label>
                 <select name="motivo_servico" id="motivo_servico" class="form-control" required style="font-weight: 600;">
@@ -34,20 +34,6 @@
                 </select>
             </div>
 
-            <div class="form-group">
-                <label class="form-label" for="tecnico_id">Técnico Responsável *</label>
-                <select name="tecnico_id" id="tecnico_id" class="form-control" required>
-                    <option value="">Atribua a um técnico...</option>
-                    <?php foreach ($tecnicos as $t): ?>
-                        <option value="<?= $t['id'] ?>">
-                            <?= htmlspecialchars($t['nome_completo']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
             <div class="form-group">
                 <label class="form-label" for="item_reparo_id">Item de Serviço Alvo *</label>
                 <select name="item_reparo_id" id="item_reparo_id" class="form-control" required>
@@ -59,13 +45,47 @@
                     <?php endforeach; ?>
                 </select>
             </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+            <div class="form-group">
+                <label class="form-label" for="data_agendamento">Data e Horário do Agendamento (Opcional)</label>
+                <input type="datetime-local" name="data_agendamento" id="data_agendamento" class="form-control">
+                <small style="display: block; margin-top: 4px; color: var(--color-mid);">Filtra apenas técnicos disponíveis durante todo o tempo do serviço.</small>
+            </div>
 
             <div class="form-group">
-                <label class="form-label" for="data_agendamento">Data e Horário de Agendamento (Opcional)</label>
-                <input type="datetime-local" name="data_agendamento" id="data_agendamento" class="form-control">
-                <small style="display: block; margin-top: 4px; color: var(--color-mid);">Se preenchido, o status será "Agendado". Se deixado em branco, inicia imediatamente como "Em Andamento".</small>
+                <label class="form-label" for="duracao_minutos">Tempo de Serviço *</label>
+                <select name="duracao_minutos" id="duracao_minutos" class="form-control" required>
+                    <?php foreach (\app\Models\FaixaHora::DURACOES_MINUTOS as $min): ?>
+                        <option value="<?= $min ?>" <?= $min === 60 ? 'selected' : '' ?>>
+                            <?= \app\Models\FaixaHora::formatDuracao($min) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="local_servico">Local do Serviço *</label>
+                <select name="local_servico" id="local_servico" class="form-control" required>
+                    <option value="Interno" selected>Interno (Na loja)</option>
+                    <option value="Externo">Externo (Fora / Cliente)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="tecnico_id">Técnico Designado *</label>
+                <select name="tecnico_id" id="tecnico_id" class="form-control" required>
+                    <option value="">Atribua a um técnico...</option>
+                    <?php foreach ($tecnicos as $t): ?>
+                        <option value="<?= (int)$t['id'] ?>">
+                            <?= htmlspecialchars($t['nome_completo'] . (!empty($t['faixa_horas_nome']) ? ' (' . $t['faixa_horas_nome'] . ')' : '')) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
             </div>
         </div>
+        <div id="disponibilidadeFeedback" style="display: none; margin-bottom: 16px; padding: 10px 14px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600;"></div>
 
         <div class="form-group" style="margin-top: 10px;">
             <label class="form-label" for="observacao_motivo">Observação Complementar do Motivo (Obrigatória) *</label>
@@ -78,3 +98,17 @@
         </div>
     </form>
 </div>
+
+<script src="<?= BASE_URL ?>/assets/js/agendamento-disponibilidade.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    initAgendamentoDisponibilidade({
+        baseUrl: '<?= BASE_URL ?>',
+        dateInputId: 'data_agendamento',
+        duracaoSelectId: 'duracao_minutos',
+        tecnicoSelectId: 'tecnico_id',
+        feedbackId: 'disponibilidadeFeedback',
+        requireTecnicoWhenDated: true
+    });
+});
+</script>

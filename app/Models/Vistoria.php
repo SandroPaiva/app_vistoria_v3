@@ -3,7 +3,6 @@
 namespace app\Models;
 
 use app\Core\Model;
-use PDO;
 
 class Vistoria extends Model {
     public static function allWithDetails(?int $tecnicoId = null): array {
@@ -11,11 +10,11 @@ class Vistoria extends Model {
         if ($tecnicoId !== null) {
             $query = "
                 SELECT v.*, ve.placa, ve.fabricante, ve.modelo, ve.nome_proprietario, ve.telefone_proprietario,
-                       u.nome_completo as nome_tecnico, ir.tipo_reparo, ir.classificacao_vidro
-                FROM vistorias v 
+                       u.nome_completo as nome_tecnico, ir.tipo_reparo, ir.classificacao_vidro, ir.especificacao_outros
+                FROM vistorias v
                 JOIN veiculos ve ON v.veiculo_id = ve.id
                 JOIN usuarios u ON v.tecnico_id = u.id
-                LEFT JOIN itens_reparo ir ON ve.item_reparo_id = ir.id
+                LEFT JOIN itens_reparo ir ON COALESCE(v.item_reparo_id, ve.item_reparo_id) = ir.id
                 WHERE v.tecnico_id = :tecnico_id
                 ORDER BY COALESCE(v.data_agendamento, v.data_inicio, v.data_criacao) DESC
             ";
@@ -26,11 +25,11 @@ class Vistoria extends Model {
 
         $query = "
             SELECT v.*, ve.placa, ve.fabricante, ve.modelo, ve.nome_proprietario, ve.telefone_proprietario,
-                   u.nome_completo as nome_tecnico, ir.tipo_reparo, ir.classificacao_vidro
-            FROM vistorias v 
+                   u.nome_completo as nome_tecnico, ir.tipo_reparo, ir.classificacao_vidro, ir.especificacao_outros
+            FROM vistorias v
             JOIN veiculos ve ON v.veiculo_id = ve.id
             JOIN usuarios u ON v.tecnico_id = u.id
-            LEFT JOIN itens_reparo ir ON ve.item_reparo_id = ir.id
+            LEFT JOIN itens_reparo ir ON COALESCE(v.item_reparo_id, ve.item_reparo_id) = ir.id
             ORDER BY COALESCE(v.data_agendamento, v.data_inicio, v.data_criacao) DESC
         ";
         return $db->query($query)->fetchAll();
@@ -41,11 +40,11 @@ class Vistoria extends Model {
         if ($tecnicoId !== null) {
             $stmt = $db->prepare("
                 SELECT v.*, ve.placa, ve.fabricante, ve.modelo, ve.nome_proprietario, ve.telefone_proprietario,
-                       u.nome_completo as nome_tecnico, ir.tipo_reparo, ir.classificacao_vidro
-                FROM vistorias v 
-                JOIN veiculos ve ON v.veiculo_id = ve.id 
+                       u.nome_completo as nome_tecnico, ir.tipo_reparo, ir.classificacao_vidro, ir.especificacao_outros
+                FROM vistorias v
+                JOIN veiculos ve ON v.veiculo_id = ve.id
                 JOIN usuarios u ON v.tecnico_id = u.id
-                LEFT JOIN itens_reparo ir ON ve.item_reparo_id = ir.id
+                LEFT JOIN itens_reparo ir ON COALESCE(v.item_reparo_id, ve.item_reparo_id) = ir.id
                 WHERE v.status = :status AND v.tecnico_id = :tecnico_id
                 ORDER BY v.data_criacao DESC
             ");
@@ -55,11 +54,11 @@ class Vistoria extends Model {
 
         $stmt = $db->prepare("
             SELECT v.*, ve.placa, ve.fabricante, ve.modelo, ve.nome_proprietario, ve.telefone_proprietario,
-                       u.nome_completo as nome_tecnico, ir.tipo_reparo, ir.classificacao_vidro
-            FROM vistorias v 
-            JOIN veiculos ve ON v.veiculo_id = ve.id 
+                   u.nome_completo as nome_tecnico, ir.tipo_reparo, ir.classificacao_vidro, ir.especificacao_outros
+            FROM vistorias v
+            JOIN veiculos ve ON v.veiculo_id = ve.id
             JOIN usuarios u ON v.tecnico_id = u.id
-            LEFT JOIN itens_reparo ir ON ve.item_reparo_id = ir.id
+            LEFT JOIN itens_reparo ir ON COALESCE(v.item_reparo_id, ve.item_reparo_id) = ir.id
             WHERE v.status = :status
             ORDER BY v.data_criacao DESC
         ");
@@ -71,11 +70,11 @@ class Vistoria extends Model {
         $db = self::getDb();
         $sql = "
             SELECT v.*, ve.placa, ve.fabricante, ve.modelo, ve.nome_proprietario, ve.telefone_proprietario,
-                   u.nome_completo as nome_tecnico, ir.tipo_reparo, ir.classificacao_vidro
-            FROM vistorias v 
-            JOIN veiculos ve ON v.veiculo_id = ve.id 
+                   u.nome_completo as nome_tecnico, ir.tipo_reparo, ir.classificacao_vidro, ir.especificacao_outros
+            FROM vistorias v
+            JOIN veiculos ve ON v.veiculo_id = ve.id
             JOIN usuarios u ON v.tecnico_id = u.id
-            LEFT JOIN itens_reparo ir ON ve.item_reparo_id = ir.id
+            LEFT JOIN itens_reparo ir ON COALESCE(v.item_reparo_id, ve.item_reparo_id) = ir.id
             WHERE DATE(COALESCE(v.data_agendamento, v.data_inicio)) = :targetDate
               AND v.status IN ('Agendado', 'Em Andamento')
         ";
@@ -99,15 +98,15 @@ class Vistoria extends Model {
         $endDate = date('Y-m-t', strtotime($startDate));
 
         $sql = "
-            SELECT v.id, v.veiculo_id, v.tecnico_id, v.status, v.data_agendamento, v.motivo_servico,
+            SELECT v.id, v.veiculo_id, v.tecnico_id, v.status, v.data_agendamento, v.duracao_minutos, v.local_servico, v.motivo_servico,
                    DATE(COALESCE(v.data_agendamento, v.data_inicio)) as data_dia,
                    ve.placa, ve.fabricante, ve.modelo,
                    u.nome_completo as nome_tecnico,
-                   ir.tipo_reparo, ir.classificacao_vidro
+                   ir.tipo_reparo, ir.classificacao_vidro, ir.especificacao_outros
             FROM vistorias v
             JOIN veiculos ve ON v.veiculo_id = ve.id
             JOIN usuarios u ON v.tecnico_id = u.id
-            LEFT JOIN itens_reparo ir ON ve.item_reparo_id = ir.id
+            LEFT JOIN itens_reparo ir ON COALESCE(v.item_reparo_id, ve.item_reparo_id) = ir.id
             WHERE DATE(COALESCE(v.data_agendamento, v.data_inicio)) BETWEEN :start AND :end
         ";
         $params = [
@@ -131,11 +130,11 @@ class Vistoria extends Model {
         $db = self::getDb();
         $stmt = $db->prepare("
             SELECT v.*, u.nome_completo as nome_tecnico,
-                   ir.tipo_reparo, ir.classificacao_vidro
+                   ir.tipo_reparo, ir.classificacao_vidro, ir.especificacao_outros
             FROM vistorias v
             JOIN usuarios u ON v.tecnico_id = u.id
             JOIN veiculos ve ON v.veiculo_id = ve.id
-            LEFT JOIN itens_reparo ir ON ve.item_reparo_id = ir.id
+            LEFT JOIN itens_reparo ir ON COALESCE(v.item_reparo_id, ve.item_reparo_id) = ir.id
             WHERE v.veiculo_id = :id
             ORDER BY COALESCE(v.data_agendamento, v.data_inicio, v.data_criacao) DESC
         ");
@@ -147,11 +146,11 @@ class Vistoria extends Model {
         $db = self::getDb();
         $stmt = $db->prepare("
             SELECT v.*, u.nome_completo as nome_tecnico,
-                   ir.tipo_reparo, ir.classificacao_vidro
+                   ir.tipo_reparo, ir.classificacao_vidro, ir.especificacao_outros
             FROM vistorias v
             JOIN usuarios u ON v.tecnico_id = u.id
             JOIN veiculos ve ON v.veiculo_id = ve.id
-            LEFT JOIN itens_reparo ir ON ve.item_reparo_id = ir.id
+            LEFT JOIN itens_reparo ir ON COALESCE(v.item_reparo_id, ve.item_reparo_id) = ir.id
             WHERE v.veiculo_id = :id AND v.status = 'Agendado'
             ORDER BY COALESCE(v.data_agendamento, v.data_inicio) ASC
             LIMIT 1
@@ -164,13 +163,13 @@ class Vistoria extends Model {
     public static function findByIdWithDetails(int $id): ?array {
         $db = self::getDb();
         $stmt = $db->prepare("
-            SELECT v.*, ve.placa, ve.chassi, ve.fabricante, ve.modelo, ve.ano_fabricacao, 
+            SELECT v.*, ve.placa, ve.chassi, ve.fabricante, ve.modelo, ve.ano_fabricacao,
                    ve.nome_proprietario, ve.telefone_proprietario,
                    ir.tipo_reparo, ir.classificacao_vidro, ir.especificacao_outros,
                    u.nome_completo as nome_tecnico
             FROM vistorias v
             JOIN veiculos ve ON v.veiculo_id = ve.id
-            LEFT JOIN itens_reparo ir ON ve.item_reparo_id = ir.id
+            LEFT JOIN itens_reparo ir ON COALESCE(v.item_reparo_id, ve.item_reparo_id) = ir.id
             JOIN usuarios u ON v.tecnico_id = u.id
             WHERE v.id = :id
         ");
@@ -187,16 +186,36 @@ class Vistoria extends Model {
         return $res ? (int)$res['tecnico_id'] : null;
     }
 
-    public static function create(int $veiculoId, int $tecnicoId, ?string $dataAgendamento = null, string $status = 'Em Andamento', string $motivo = 'Primeiro Serviço', ?string $observacao = null): int {
+    public static function tecnicoHasAccessToVeiculo(int $veiculoId, int $tecnicoId): bool {
+        $db = self::getDb();
+        $stmt = $db->prepare("SELECT 1 FROM vistorias WHERE veiculo_id = :veiculo_id AND tecnico_id = :tecnico_id LIMIT 1");
+        $stmt->execute([':veiculo_id' => $veiculoId, ':tecnico_id' => $tecnicoId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
+    public static function create(
+        int $veiculoId,
+        int $tecnicoId,
+        ?string $dataAgendamento = null,
+        string $status = 'Em Andamento',
+        string $motivo = 'Primeiro Serviço',
+        ?string $observacao = null,
+        ?int $itemReparoId = null,
+        int $duracaoMinutos = 60,
+        string $localServico = 'Interno'
+    ): int {
         $db = self::getDb();
         $stmt = $db->prepare("
-            INSERT INTO vistorias (veiculo_id, tecnico_id, data_agendamento, status, motivo_servico, observacao_motivo) 
-            VALUES (:veiculo_id, :tecnico_id, :data_agendamento, :status, :motivo, :observacao)
+            INSERT INTO vistorias (veiculo_id, tecnico_id, item_reparo_id, data_agendamento, duracao_minutos, local_servico, status, motivo_servico, observacao_motivo)
+            VALUES (:veiculo_id, :tecnico_id, :item_reparo_id, :data_agendamento, :duracao_minutos, :local_servico, :status, :motivo, :observacao)
         ");
         $stmt->execute([
             ':veiculo_id' => $veiculoId,
             ':tecnico_id' => $tecnicoId,
+            ':item_reparo_id' => $itemReparoId ?: null,
             ':data_agendamento' => !empty($dataAgendamento) ? $dataAgendamento : null,
+            ':duracao_minutos' => $duracaoMinutos,
+            ':local_servico' => $localServico,
             ':status' => $status,
             ':motivo' => $motivo,
             ':observacao' => $observacao
@@ -204,12 +223,40 @@ class Vistoria extends Model {
         return (int)$db->lastInsertId();
     }
 
+    public static function updateScheduled(
+        int $id,
+        int $tecnicoId,
+        ?string $dataAgendamento,
+        ?int $itemReparoId,
+        int $duracaoMinutos = 60,
+        string $localServico = 'Interno'
+    ): bool {
+        $db = self::getDb();
+        $stmt = $db->prepare("
+            UPDATE vistorias
+            SET tecnico_id = :tecnico_id,
+                data_agendamento = :data_agendamento,
+                duracao_minutos = :duracao_minutos,
+                local_servico = :local_servico,
+                item_reparo_id = COALESCE(:item_reparo_id, item_reparo_id)
+            WHERE id = :id AND status = 'Agendado'
+        ");
+        return $stmt->execute([
+            ':tecnico_id' => $tecnicoId,
+            ':data_agendamento' => !empty($dataAgendamento) ? $dataAgendamento : null,
+            ':duracao_minutos' => $duracaoMinutos,
+            ':local_servico' => $localServico,
+            ':item_reparo_id' => $itemReparoId ?: null,
+            ':id' => $id
+        ]);
+    }
+
     public static function startService(int $id): bool {
         $db = self::getDb();
         $stmt = $db->prepare("
-            UPDATE vistorias 
-            SET status = 'Em Andamento', data_inicio = CURRENT_TIMESTAMP 
-            WHERE id = :id
+            UPDATE vistorias
+            SET status = 'Em Andamento', data_inicio = CURRENT_TIMESTAMP
+            WHERE id = :id AND status = 'Agendado'
         ");
         return $stmt->execute([':id' => $id]);
     }
@@ -220,12 +267,12 @@ class Vistoria extends Model {
         $dataFimSql = ($status === 'Concluído') ? "CURRENT_TIMESTAMP" : "NULL";
 
         $stmt = $db->prepare("
-            UPDATE vistorias 
-            SET dados_reparo = :dados, 
-                assinatura_digital = :assinatura, 
+            UPDATE vistorias
+            SET dados_reparo = :dados,
+                assinatura_digital = :assinatura,
                 status = :status,
-                latitude = :lat, 
-                longitude = :lng, 
+                latitude = :lat,
+                longitude = :lng,
                 data_fim = $dataFimSql
             WHERE id = :id
         ");
@@ -243,9 +290,9 @@ class Vistoria extends Model {
     public static function cancel(int $id, string $motivo): bool {
         $db = self::getDb();
         $stmt = $db->prepare("
-            UPDATE vistorias 
-            SET status = 'Cancelado', motivo_cancelamento = :motivo 
-            WHERE id = :id
+            UPDATE vistorias
+            SET status = 'Cancelado', motivo_cancelamento = :motivo
+            WHERE id = :id AND status IN ('Agendado', 'Em Andamento')
         ");
         return $stmt->execute([
             ':motivo' => $motivo,

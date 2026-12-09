@@ -28,6 +28,9 @@
                 <a href="<?= BASE_URL ?>/itens" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/itens') !== false ? 'active' : '' ?>">
                     <i class="fa-solid fa-tools"></i> Itens de Serviço
                 </a>
+                <a href="<?= BASE_URL ?>/faixas-horas" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/faixas-horas') !== false ? 'active' : '' ?>">
+                    <i class="fa-solid fa-clock"></i> Faixas de Horas
+                </a>
                 <?php endif; ?>
                 <?php if (isset($_SESSION['user_profile']) && in_array($_SESSION['user_profile'], ['Administrador', 'Gerente'])): ?>
                 <a href="<?= BASE_URL ?>/usuarios" class="nav-link <?= strpos($_SERVER['REQUEST_URI'], '/usuarios') !== false ? 'active' : '' ?>">

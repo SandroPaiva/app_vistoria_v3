@@ -24,10 +24,10 @@
             <table class="table" style="margin: 0; background: var(--color-surface); border-radius: var(--radius-md);" data-no-tools="true">
                 <thead>
                     <tr>
-                        <th>Horário</th>
+                        <th>Horário / Tempo</th>
                         <th>Veículo</th>
                         <th>Cliente</th>
-                        <th>Item de Serviço</th>
+                        <th>Item / Local</th>
                         <?php if (!$isTecnico): ?>
                             <th>Técnico</th>
                         <?php endif; ?>
@@ -40,10 +40,17 @@
                     <?php foreach ($agendadosHoje as $ag): ?>
                     <tr>
                         <td>
-                            <strong style="color: var(--color-primary); font-size: 14px;">
-                                <i class="fa-regular fa-clock"></i> 
-                                <?= !empty($ag['data_agendamento']) ? date('H:i', strtotime($ag['data_agendamento'])) : date('H:i', strtotime($ag['data_inicio'])) ?>
+                            <?php
+                                $baseDt = !empty($ag['data_agendamento']) ? $ag['data_agendamento'] : $ag['data_inicio'];
+                                $durMin = (int)($ag['duracao_minutos'] ?? 60);
+                                $fimHora = date('H:i', strtotime($baseDt . " +{$durMin} minutes"));
+                                $localAg = ($ag['local_servico'] ?? 'Interno') === 'Externo' ? 'Externo' : 'Interno';
+                            ?>
+                            <strong style="color: var(--color-primary); font-size: 13px;">
+                                <i class="fa-regular fa-clock"></i>
+                                <?= date('H:i', strtotime($baseDt)) ?> – <?= $fimHora ?>
                             </strong>
+                            <small style="display: block; color: var(--color-mid);"><?= \app\Models\FaixaHora::formatDuracao($durMin) ?></small>
                         </td>
                         <td>
                             <strong><?= htmlspecialchars($ag['placa']) ?></strong>
@@ -57,6 +64,11 @@
                         </td>
                         <td>
                             <?= !empty($ag['tipo_reparo']) ? htmlspecialchars($ag['tipo_reparo'] . ' - ' . $ag['classificacao_vidro']) : 'Não especificado' ?>
+                            <div style="margin-top: 3px;">
+                                <span class="badge" style="background: <?= $localAg === 'Externo' ? '#0277BD' : '#035A38' ?>; font-size: 10px; padding: 2px 7px;">
+                                    <i class="fa-solid <?= $localAg === 'Externo' ? 'fa-house-user' : 'fa-store' ?>"></i> <?= $localAg ?>
+                                </span>
+                            </div>
                         </td>
                         <?php if (!$isTecnico): ?>
                             <td><?= htmlspecialchars($ag['nome_tecnico'] ?? '-') ?></td>
@@ -109,7 +121,8 @@
                     <th>ID</th>
                     <th>Veículo</th>
                     <th>Técnico</th>
-                    <th>Agendado / Início</th>
+                    <th>Agendado / Tempo</th>
+                    <th>Local</th>
                     <th>Motivo</th>
                     <th>Status</th>
                     <th>Ações</th>
@@ -117,7 +130,7 @@
             </thead>
             <tbody>
                 <?php if (empty($vistorias)): ?>
-                    <tr><td colspan="7" style="text-align: center;">Nenhum serviço encontrado.</td></tr>
+                    <tr><td colspan="8" style="text-align: center;">Nenhum serviço encontrado.</td></tr>
                 <?php endif; ?>
                 <?php foreach ($vistorias as $v): ?>
                 <tr>
@@ -128,11 +141,19 @@
                     </td>
                     <td><?= htmlspecialchars($v['nome_tecnico'] ?? '-') ?></td>
                     <td>
+                        <?php $vDur = (int)($v['duracao_minutos'] ?? 60); ?>
                         <?php if (!empty($v['data_agendamento'])): ?>
                             <span title="Data de Agendamento"><i class="fa-regular fa-calendar" style="color: var(--color-primary);"></i> <?= date('d/m/Y H:i', strtotime($v['data_agendamento'])) ?></span>
                         <?php else: ?>
                             <span title="Data de Início"><i class="fa-regular fa-clock" style="color: var(--color-mid);"></i> <?= date('d/m/Y H:i', strtotime($v['data_inicio'])) ?></span>
                         <?php endif; ?>
+                        <small style="display: block; color: var(--color-mid);">Tempo: <?= \app\Models\FaixaHora::formatDuracao($vDur) ?></small>
+                    </td>
+                    <td>
+                        <?php $vLocal = ($v['local_servico'] ?? 'Interno') === 'Externo' ? 'Externo' : 'Interno'; ?>
+                        <span class="badge" style="background: <?= $vLocal === 'Externo' ? '#0277BD' : '#035A38' ?>; font-size: 10px;">
+                            <i class="fa-solid <?= $vLocal === 'Externo' ? 'fa-house-user' : 'fa-store' ?>"></i> <?= $vLocal ?>
+                        </span>
                     </td>
                     <td>
                         <span class="badge" style="background: var(--color-dark-mid); font-size: 10px;">

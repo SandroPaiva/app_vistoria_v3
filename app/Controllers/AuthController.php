@@ -10,7 +10,14 @@ class AuthController extends Controller {
         if (isset($_SESSION['user_id'])) {
             $this->redirect('/dashboard');
         }
-        $this->view('auth/login');
+
+        $data = [];
+        if (!empty($_SESSION['login_error'])) {
+            $data['error'] = $_SESSION['login_error'];
+            unset($_SESSION['login_error']);
+        }
+
+        $this->view('auth/login', $data);
     }
 
     public function authenticate() {
@@ -21,7 +28,13 @@ class AuthController extends Controller {
             $user = Usuario::findByLogin($login);
 
             if ($user && password_verify($senha, $user['senha_hash'])) {
-                $_SESSION['user_id'] = $user['id'];
+                if ((int)$user['ativo'] !== 1) {
+                    $this->view('auth/login', ['error' => 'Usuário inativo. Contate o administrador do sistema.']);
+                    return;
+                }
+
+                session_regenerate_id(true);
+                $_SESSION['user_id'] = (int)$user['id'];
                 $_SESSION['user_name'] = $user['nome_completo'];
                 $_SESSION['user_profile'] = $user['perfil_acesso'];
                 $this->redirect('/dashboard');
@@ -33,6 +46,19 @@ class AuthController extends Controller {
     }
 
     public function logout() {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(
+                session_name(),
+                '',
+                time() - 42000,
+                $params['path'],
+                $params['domain'],
+                $params['secure'],
+                $params['httponly']
+            );
+        }
         session_destroy();
         $this->redirect('/login');
     }

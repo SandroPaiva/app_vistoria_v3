@@ -182,6 +182,14 @@
                 <td><?= htmlspecialchars($vistoria['classificacao_vidro'] ?? 'N/A') ?></td>
             </tr>
             <tr>
+                <th>Local do Serviço</th>
+                <td><?= htmlspecialchars(($vistoria['local_servico'] ?? 'Interno') === 'Externo' ? 'Externo (Fora / Cliente)' : 'Interno (Na loja)') ?></td>
+            </tr>
+            <tr>
+                <th>Tempo Previsto</th>
+                <td><?= \app\Models\FaixaHora::formatDuracao((int)($vistoria['duracao_minutos'] ?? 60)) ?></td>
+            </tr>
+            <tr>
                 <th>Técnico Responsável</th>
                 <td><?= htmlspecialchars($vistoria['nome_tecnico']) ?></td>
             </tr>
@@ -249,11 +257,12 @@
 
         <div class="signature-box">
             <?php if (!empty($vistoria['assinatura_digital'])): ?>
-                <?php 
-                    // Se for uma assinatura em base64 vinda do Canvas
-                    $src = strpos($vistoria['assinatura_digital'], 'data:image') === 0 
-                           ? $vistoria['assinatura_digital'] 
-                           : htmlspecialchars($vistoria['assinatura_digital']);
+                <?php
+                    // Garante escape seguro mesmo para assinatura em data:image Base64
+                    $rawSig = (string)$vistoria['assinatura_digital'];
+                    $src = preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+\/=]+$/', $rawSig)
+                           ? htmlspecialchars($rawSig, ENT_QUOTES, 'UTF-8')
+                           : htmlspecialchars($rawSig, ENT_QUOTES, 'UTF-8');
                 ?>
                 <img src="<?= $src ?>" alt="Assinatura">
             <?php else: ?>

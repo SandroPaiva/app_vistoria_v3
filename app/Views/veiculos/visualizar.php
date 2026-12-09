@@ -65,9 +65,11 @@
                 <div>
                     <p style="margin: 0 0 6px 0; font-size: 15px;">
                         Data e Horário: <strong style="color: var(--color-primary);"><?= date('d/m/Y \à\s H:i', strtotime($proximoAgendado['data_agendamento'])) ?></strong>
+                        <span style="font-size: 12px; color: var(--color-mid);">(Tempo: <?= \app\Models\FaixaHora::formatDuracao((int)($proximoAgendado['duracao_minutos'] ?? 60)) ?>)</span>
                     </p>
                     <p style="margin: 0 0 4px 0; font-size: 13px; color: var(--color-dark-mid);">
                         Técnico Responsável: <strong><?= htmlspecialchars($proximoAgendado['nome_tecnico']) ?></strong> | 
+                        Local: <strong><?= htmlspecialchars(($proximoAgendado['local_servico'] ?? 'Interno') === 'Externo' ? 'Externo' : 'Interno') ?></strong> | 
                         Item: <strong><?= htmlspecialchars($proximoAgendado['tipo_reparo'] . ' - ' . $proximoAgendado['classificacao_vidro']) ?></strong>
                     </p>
                     <?php if (!empty($proximoAgendado['observacao_motivo'])): ?>
@@ -113,6 +115,9 @@
                     <td><strong>#<?= $h['id'] ?></strong></td>
                     <td>
                         <?= !empty($h['data_agendamento']) ? date('d/m/Y H:i', strtotime($h['data_agendamento'])) : date('d/m/Y H:i', strtotime($h['data_inicio'])) ?>
+                        <small style="display: block; color: var(--color-mid);">
+                            <?= \app\Models\FaixaHora::formatDuracao((int)($h['duracao_minutos'] ?? 60)) ?> • <?= htmlspecialchars(($h['local_servico'] ?? 'Interno') === 'Externo' ? 'Externo' : 'Interno') ?>
+                        </small>
                     </td>
                     <td><?= htmlspecialchars($h['nome_tecnico'] ?? '-') ?></td>
                     <td>
