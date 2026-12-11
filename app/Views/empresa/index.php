@@ -37,7 +37,7 @@ $redesConfig = [
             <i class="fa-solid fa-palette"></i> 1. Identidade Visual (Exibida acima do Login e no Sistema)
         </h4>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; margin-bottom: 26px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px; margin-bottom: 26px;">
             <!-- Card Logo PNG -->
             <div class="config-field-card" data-ignore-group="logo" style="background: var(--color-surface); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--color-border);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
@@ -100,7 +100,7 @@ $redesConfig = [
             <i class="fa-solid fa-map-location-dot"></i> 2. Endereço, Google Maps e CNPJ (Rodapé da Tela de Login)
         </h4>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; margin-bottom: 26px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px; margin-bottom: 26px;">
             <!-- Endereço + Maps -->
             <div class="config-field-card" data-ignore-group="endereco" style="background: var(--color-surface); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--color-border);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
@@ -155,7 +155,7 @@ $redesConfig = [
             <i class="fa-solid fa-share-nodes"></i> 3. Redes Sociais (Rodapé da Tela de Login)
         </h4>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 26px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; margin-bottom: 26px;">
             <?php foreach ($redesConfig as $rc): ?>
                 <?php
                     $colUrl = $rc['key'] . '_url';

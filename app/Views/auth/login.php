@@ -23,7 +23,14 @@ $intervaloSeg = (int)($empresa['login_bg_intervalo'] ?? 10);
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#035A38">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="<?= BASE_URL ?>/manifest.json">
+    <link rel="icon" href="<?= htmlspecialchars($logoUrl ?: (BASE_URL . '/assets/icons/app-icon.svg')) ?>">
+    <link rel="apple-touch-icon" href="<?= htmlspecialchars($logoUrl ?: (BASE_URL . '/assets/icons/app-icon.svg')) ?>">
     <title><?= htmlspecialchars($tituloPagina) ?></title>
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(BASE_PATH . '/public/assets/css/style.css') ?: '3' ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -35,6 +42,7 @@ $intervaloSeg = (int)($empresa['login_bg_intervalo'] ?? 10);
             justify-content: space-between;
             align-items: center;
             min-height: 100vh;
+            min-height: 100dvh;
             padding: 24px 16px 0 16px;
             overflow-x: hidden;
         }
@@ -196,6 +204,12 @@ $intervaloSeg = (int)($empresa['login_bg_intervalo'] ?? 10);
         }
 
         @media (max-width: 640px) {
+            .login-card {
+                padding: 26px 20px;
+            }
+            .login-logo h1 {
+                font-size: 20px;
+            }
             .login-footer-inner {
                 flex-direction: column;
                 text-align: center;

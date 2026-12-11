@@ -11,7 +11,7 @@
             <i class="fa-solid fa-car"></i> Dados do Veículo e Proprietário
         </h4>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div class="form-grid-2">
             <div class="form-group">
                 <label class="form-label" for="placa">Placa *</label>
                 <input type="text" name="placa" id="placa" class="form-control" value="<?= htmlspecialchars($veiculo['placa']) ?>" required style="text-transform: uppercase;">
@@ -59,7 +59,7 @@
             </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-top: 1rem;">
+        <div class="form-grid-2-1" style="margin-top: 1rem;">
             <div class="form-group">
                 <label class="form-label" for="item_reparo_id">Item de Serviço Alvo *</label>
                 <select name="item_reparo_id" id="item_reparo_id" class="form-control" required>

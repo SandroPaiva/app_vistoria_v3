@@ -49,6 +49,15 @@ chgrp -R www-data public/assets/img public/assets/empresa
 chmod 775 public/assets/img public/assets/empresa
 ```
 
+### 4. Acesso pelo Celular (Rede Wi-Fi, PWA e HTTPS)
+*   **Endereço de Acesso na Rede Local (Wi-Fi):** Com o celular conectado à mesma rede do servidor, acesse pelo navegador (Chrome/Safari) usando o IP local da máquina (ex.: `http://192.168.15.11/app_vistoria_v3_oficial`). A raiz redireciona automaticamente (`302`) para `public/`, preservando o bloqueio de `.env` e pastas internas (`403 Forbidden`).
+*   **Firewall (caso o celular não conecte na rede Wi-Fi):** Libere a porta HTTP no servidor:
+    ```bash
+    sudo ufw allow 80/tcp
+    ```
+*   **Instalação como App na Tela Inicial (PWA):** O sistema fornece o manifesto dinâmico `/manifest.json` (com nome e logo configurados em `/empresa`) e meta tags para **Adicionar à Tela de Início** no Android e iOS em modo *standalone*.
+*   **GPS e Acesso Externo (HTTPS):** Navegadores mobile modernos exigem conexão segura (`https://`) para liberar a API de geolocalização fora de `localhost`. O sistema já reconhece proxy reverso HTTPS (`X-Forwarded-Proto: https`) para cookies de sessão. Em servidor local ou acesso externo, recomenda-se habilitar SSL no Apache (`sudo a2enmod ssl && sudo a2ensite default-ssl && sudo systemctl restart apache2`) ou expor via túnel HTTPS (ex.: Cloudflare Tunnel / Tailscale / ngrok).
+
 ---
 
 ## 📦 Módulos do Sistema
@@ -105,7 +114,7 @@ chmod 775 public/assets/img public/assets/empresa
 *   Catálogo de serviços (`Reparo de rachaduras` / `Troca completa`) e classificações de vidros com permissões granulares (`itens.ver`, `criar`, `editar`, `status`).
 
 ### 9. Execução de Vistorias e Laudo PDF (`VistoriaController`)
-*   Checklist de campo com carregamento e exclusão de fotos já salvas em rascunho, preservação automática de GPS, validação server-side de imagens Base64 (`0644`/`0775`) e regras de conclusão, bloqueio de assinatura em branco e trava de edição/cancelamento para serviços finalizados.
+*   Checklist de campo com botões separados para **Tirar Foto (Câmera)** (`capture="environment"`, abrindo a câmera traseira diretamente no celular) e **Galeria** (seleção múltipla), carregamento e exclusão de fotos já salvas em rascunho, preservação automática de GPS, validação server-side de imagens Base64 (`0644`/`0775`) e regras de conclusão, bloqueio de assinatura em branco e trava de edição/cancelamento para serviços finalizados.
 *   Laudo técnico A4 (`@media print`) personalizado com **Logo e Nome da Empresa**, CNPJ, **Local do Serviço**, **Tempo Previsto**, item preservado da OS, fotos, GPS e assinatura digital.
 
 ### 10. Ferramentas Universais de Tabela (`table-tools.js`) & Perfil Próprio (`PerfilController`)
@@ -122,6 +131,8 @@ chmod 775 public/assets/img public/assets/empresa
 *   **Perfis de Acesso Personalizáveis (RBAC Dinâmico):** Tabelas `perfis_acesso` e `perfil_permissoes`, conversão de `usuarios.perfil_acesso` para `VARCHAR(100)` + `perfil_id`, matriz granular com clonagem de perfis e permissão `servicos.atuar_tecnico` desacoplando o papel de técnico em campo do nome do perfil.
 *   **Transformação White-Label e Configurações da Empresa:** Remoção completa da marca antiga em todo o código, assets e banco de dados (migrado para `sistema_vistoria`); criação das tabelas `empresa_config` e `empresa_login_imagens` e da tela `/empresa` com logo PNG, nome, endereço/Google Maps, CNPJ, 6 redes sociais, flags **Ignorar** individuais e slideshow de até 5 imagens `1920x1080` JPG otimizadas com transição suave configurável (`5s`, `10s` ou `15s`).
 *   **Refinamento Visual de Etiquetas e Botões (UI/UX):** Remoção do aspecto de botão (fundo sólido, preenchimento, bordas e sombras) de todos os textos informativos não clicáveis (`.badge` e faixas no resumo semanal) em todas as telas — mantendo apenas a diferenciação por cor no texto (`--color-success-text`, `--color-warning-text`, `--color-primary`, `--color-danger`, etc.) e preservando intactos todos os botões clicáveis (`.btn`).
+*   **Experiência Mobile e Acesso pelo Celular (PWA + Menu Gaveta):** Adicionado redirecionamento automático da raiz para `public/`, suporte a proxy HTTPS (`X-Forwarded-Proto`), manifesto PWA white-label (`/manifest.json` + ícone SVG fallback + meta tags iOS/Android), menu gaveta (*drawer*) com botão hambúrguer e backdrop em telas até `992px`, empilhamento automático de formulários/cards/tabelas sem rolagem horizontal, prevenção de zoom automático no iOS (`font-size: 16px`) e ajuste responsivo do modal de assinatura digital com rotação de tela.
+*   **Captura Direta de Câmera + Galeria em Vistorias Mobile:** Separação de ações em todas as 4 etapas fotográficas de `executar.php` entre **Tirar Foto (Câmera)** (`capture="environment"`, sem `multiple` para abrir a câmera no Android/iOS) e **Galeria** (`multiple`), mantendo tolerância para retornos sem MIME type explícito.
 
 ---
 

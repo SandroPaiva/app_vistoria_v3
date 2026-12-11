@@ -9,7 +9,14 @@ $empresaLogoSidebar = (empty($empresaCfg['ignorar_logo']) && !empty($empresaCfg[
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#035A38">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="<?= BASE_URL ?>/manifest.json">
+    <link rel="icon" href="<?= htmlspecialchars($empresaLogoSidebar ?: (BASE_URL . '/assets/icons/app-icon.svg')) ?>">
+    <link rel="apple-touch-icon" href="<?= htmlspecialchars($empresaLogoSidebar ?: (BASE_URL . '/assets/icons/app-icon.svg')) ?>">
     <title><?= htmlspecialchars($empresaNomeHeader) ?> - Sistema de Serviços</title>
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(BASE_PATH . '/public/assets/css/style.css') ?: '3' ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -17,7 +24,10 @@ $empresaLogoSidebar = (empty($empresaCfg['ignorar_logo']) && !empty($empresaCfg[
 <body>
     <div class="app-container">
         <!-- Sidebar -->
-        <aside class="sidebar">
+        <aside class="sidebar" id="appSidebar">
+            <button type="button" class="sidebar-close-btn" id="mobileMenuClose" aria-label="Fechar menu">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
             <div class="sidebar-brand" style="flex-direction: column; gap: 6px;">
                 <?php if ($empresaLogoSidebar): ?>
                     <img src="<?= htmlspecialchars($empresaLogoSidebar) ?>" alt="<?= htmlspecialchars($empresaNomeHeader) ?>" style="max-height: 44px; max-width: 180px; object-fit: contain;">
@@ -74,11 +84,17 @@ $empresaLogoSidebar = (empty($empresaCfg['ignorar_logo']) && !empty($empresaCfg[
                 </a>
             </nav>
         </aside>
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
         <!-- Main Content -->
         <main class="main-content">
             <header class="top-header">
-                <h2 class="page-title"><?= isset($pageTitle) ? $pageTitle : 'Dashboard' ?></h2>
+                <div class="top-header-left">
+                    <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="appSidebar">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <h2 class="page-title"><?= isset($pageTitle) ? $pageTitle : 'Dashboard' ?></h2>
+                </div>
                 
                 <!-- Menu Dropdown do Usuário Logado -->
                 <div class="user-menu-container" id="userMenuContainer">
@@ -160,5 +176,53 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+
+    // Menu Gaveta (Drawer) Mobile
+    const mobileToggle = document.getElementById('mobileMenuToggle');
+    const mobileClose = document.getElementById('mobileMenuClose');
+    const sidebar = document.getElementById('appSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+
+    function openSidebar() {
+        if (!sidebar || !backdrop) return;
+        sidebar.classList.add('open');
+        backdrop.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        if (mobileToggle) mobileToggle.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeSidebar() {
+        if (!sidebar || !backdrop) return;
+        sidebar.classList.remove('open');
+        backdrop.classList.remove('open');
+        document.body.style.overflow = '';
+        if (mobileToggle) mobileToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    if (mobileToggle) mobileToggle.addEventListener('click', openSidebar);
+    if (mobileClose) mobileClose.addEventListener('click', closeSidebar);
+    if (backdrop) backdrop.addEventListener('click', closeSidebar);
+
+    if (sidebar) {
+        sidebar.querySelectorAll('.nav-link').forEach(function(link) {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 992) {
+                    closeSidebar();
+                }
+            });
+        });
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+            closeSidebar();
+        }
+    });
+
+    window.addEventListener('resize', function() {
+        if (window.innerWidth > 992 && sidebar && sidebar.classList.contains('open')) {
+            closeSidebar();
+        }
+    });
 });
 </script>

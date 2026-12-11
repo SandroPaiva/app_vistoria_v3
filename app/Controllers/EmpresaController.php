@@ -187,6 +187,44 @@ class EmpresaController extends Controller {
         $this->redirect('/empresa');
     }
 
+    public function manifest() {
+        $empresa = EmpresaConfig::get();
+        $nome = EmpresaConfig::getNomeSistema($empresa);
+        $shortName = function_exists('mb_substr') ? mb_substr($nome, 0, 24, 'UTF-8') : substr($nome, 0, 24);
+
+        $icons = [];
+        if (empty($empresa['ignorar_logo']) && !empty($empresa['logo_path'])) {
+            $icons[] = [
+                'src' => BASE_URL . $empresa['logo_path'],
+                'sizes' => 'any',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ];
+        }
+        $icons[] = [
+            'src' => BASE_URL . '/assets/icons/app-icon.svg',
+            'sizes' => 'any',
+            'type' => 'image/svg+xml',
+            'purpose' => 'any maskable',
+        ];
+
+        $payload = [
+            'name' => $nome,
+            'short_name' => $shortName,
+            'start_url' => BASE_URL . '/dashboard',
+            'scope' => BASE_URL . '/',
+            'display' => 'standalone',
+            'orientation' => 'portrait-primary',
+            'theme_color' => '#035A38',
+            'background_color' => '#013320',
+            'icons' => $icons,
+        ];
+
+        header('Content-Type: application/manifest+json; charset=utf-8');
+        echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     private function deleteFileSafely(?string $relativePath, ?string $realUploadDir): void {
         if (!$relativePath || !$realUploadDir) {
             return;

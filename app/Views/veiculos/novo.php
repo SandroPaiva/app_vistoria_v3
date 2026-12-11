@@ -9,7 +9,7 @@
             <i class="fa-solid fa-car"></i> Dados do Veículo e Proprietário
         </h4>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div class="form-grid-2">
             <div class="form-group">
                 <label class="form-label" for="placa">Placa *</label>
                 <input type="text" name="placa" id="placa" class="form-control" required style="text-transform: uppercase;" placeholder="Ex: ABC1D23">

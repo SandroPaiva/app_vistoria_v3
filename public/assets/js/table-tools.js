@@ -146,7 +146,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Campo de busca geral
         const searchWrapper = document.createElement('div');
-        searchWrapper.style = 'position: relative; flex: 1; min-width: 220px;';
+        searchWrapper.style = 'position: relative; flex: 1; min-width: min(100%, 200px);';
         searchWrapper.innerHTML = `
             <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--color-mid); font-size: 13px;"></i>
             <input type="text" class="table-search-input form-control" placeholder="Pesquisar em todos os campos..." style="padding-left: 36px; padding-top: 8px; padding-bottom: 8px; font-size: 13px;">
@@ -157,7 +157,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let selectStatus = null;
         if (hasStatusCol) {
             const selectWrapper = document.createElement('div');
-            selectWrapper.style = 'min-width: 170px;';
+            selectWrapper.style = 'flex: 1 1 150px; min-width: 140px;';
             selectWrapper.innerHTML = `
                 <select class="table-status-select form-control" style="padding-top: 8px; padding-bottom: 8px; font-size: 13px; font-weight: 600;">
                     <option value="sim" selected>Ativo: SIM</option>

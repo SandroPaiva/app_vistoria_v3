@@ -130,7 +130,7 @@ foreach (($perfisModelo ?? []) as $pm) {
         </div>
 
         <!-- Cards dos Módulos -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-bottom: 2rem;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px; margin-bottom: 2rem;">
             <?php foreach ($catalogo as $modKey => $mod): ?>
             <div class="perm-module-card" data-module="<?= htmlspecialchars($modKey) ?>" style="background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 16px; display: flex; flex-direction: column;">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--color-border); padding-bottom: 10px; margin-bottom: 12px; gap: 8px;">

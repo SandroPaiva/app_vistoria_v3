@@ -1,7 +1,8 @@
 <?php
 ini_set('session.use_strict_mode', '1');
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+    || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+    || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
 
 session_set_cookie_params([
     'lifetime' => 0,
@@ -133,6 +134,9 @@ $router->get('/perfis/ativar/{id}', 'PerfilAcessoController@activate');
 // Configurações da Empresa (White-label)
 $router->get('/empresa', 'EmpresaController@index');
 $router->post('/empresa/salvar', 'EmpresaController@update');
+
+// Web App Manifest (PWA Mobile)
+$router->get('/manifest.json', 'EmpresaController@manifest');
 
 // Dispatch
 $url = isset($_GET['url']) ? $_GET['url'] : (isset($_SERVER['PATH_INFO']) ? $_SERVER['PATH_INFO'] : '/');

@@ -20,10 +20,16 @@
         <h4 style="border-bottom: 1px solid var(--color-border); padding-bottom: 10px; margin-top: 20px;">1. Fotografias Pré-Serviço</h4>
         <p style="font-size: 12px; color: var(--color-mid); margin-bottom: 10px;">Obrigatório para concluir: Mínimo de 5, Máximo de 10. <span class="photo-counter" data-counter="pre_reparo" style="font-weight: 700; color: var(--color-primary);"></span></p>
         <div class="form-group photo-manager" data-name="pre_reparo" data-min="5" data-max="10">
+            <input type="file" id="cam_pre_reparo" class="photo-input" accept="image/*" capture="environment" style="display:none;">
             <input type="file" id="file_pre_reparo" class="photo-input" multiple accept="image/*" style="display:none;">
-            <label for="file_pre_reparo" class="btn btn-secondary btn-add-photo" style="display: inline-block; cursor: pointer; text-align: center;">
-                <i class="fa-solid fa-camera"></i> Adicionar Fotos (Câmera ou Galeria)
-            </label>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <label for="cam_pre_reparo" class="btn btn-primary btn-add-photo" style="cursor: pointer; padding: 10px 16px; font-size: 12px;">
+                    <i class="fa-solid fa-camera"></i> Tirar Foto (Câmera)
+                </label>
+                <label for="file_pre_reparo" class="btn btn-secondary btn-add-photo" style="cursor: pointer; padding: 10px 16px; font-size: 12px;">
+                    <i class="fa-regular fa-images"></i> Galeria
+                </label>
+            </div>
             <div class="photo-preview-container" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px;"></div>
         </div>
 
@@ -31,18 +37,30 @@
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
             <div class="form-group photo-manager" data-name="item_antes" data-min="1" data-max="5">
                 <label class="form-label">Item ANTES do serviço * <span class="photo-counter" data-counter="item_antes" style="font-weight: 700; color: var(--color-primary);"></span></label>
+                <input type="file" id="cam_item_antes" class="photo-input" accept="image/*" capture="environment" style="display:none;">
                 <input type="file" id="file_item_antes" class="photo-input" multiple accept="image/*" style="display:none;">
-                <label for="file_item_antes" class="btn btn-secondary btn-add-photo" style="display: inline-block; cursor: pointer; text-align: center;">
-                    <i class="fa-solid fa-camera"></i> Adicionar Foto
-                </label>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <label for="cam_item_antes" class="btn btn-primary btn-add-photo" style="cursor: pointer; padding: 10px 16px; font-size: 12px;">
+                        <i class="fa-solid fa-camera"></i> Tirar Foto (Câmera)
+                    </label>
+                    <label for="file_item_antes" class="btn btn-secondary btn-add-photo" style="cursor: pointer; padding: 10px 16px; font-size: 12px;">
+                        <i class="fa-regular fa-images"></i> Galeria
+                    </label>
+                </div>
                 <div class="photo-preview-container" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;"></div>
             </div>
             <div class="form-group photo-manager" data-name="item_depois" data-min="1" data-max="5">
                 <label class="form-label">Item DEPOIS do serviço * <span class="photo-counter" data-counter="item_depois" style="font-weight: 700; color: var(--color-primary);"></span></label>
+                <input type="file" id="cam_item_depois" class="photo-input" accept="image/*" capture="environment" style="display:none;">
                 <input type="file" id="file_item_depois" class="photo-input" multiple accept="image/*" style="display:none;">
-                <label for="file_item_depois" class="btn btn-secondary btn-add-photo" style="display: inline-block; cursor: pointer; text-align: center;">
-                    <i class="fa-solid fa-camera"></i> Adicionar Foto
-                </label>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <label for="cam_item_depois" class="btn btn-primary btn-add-photo" style="cursor: pointer; padding: 10px 16px; font-size: 12px;">
+                        <i class="fa-solid fa-camera"></i> Tirar Foto (Câmera)
+                    </label>
+                    <label for="file_item_depois" class="btn btn-secondary btn-add-photo" style="cursor: pointer; padding: 10px 16px; font-size: 12px;">
+                        <i class="fa-regular fa-images"></i> Galeria
+                    </label>
+                </div>
                 <div class="photo-preview-container" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;"></div>
             </div>
         </div>
@@ -56,10 +74,16 @@
         <h4 style="border-bottom: 1px solid var(--color-border); padding-bottom: 10px; margin-top: 30px;">4. Fotografias Pós-Serviço</h4>
         <p style="font-size: 12px; color: var(--color-mid); margin-bottom: 10px;">Obrigatório para concluir: Mínimo de 5, Máximo de 10. <span class="photo-counter" data-counter="pos_reparo" style="font-weight: 700; color: var(--color-primary);"></span></p>
         <div class="form-group photo-manager" data-name="pos_reparo" data-min="5" data-max="10">
+            <input type="file" id="cam_pos_reparo" class="photo-input" accept="image/*" capture="environment" style="display:none;">
             <input type="file" id="file_pos_reparo" class="photo-input" multiple accept="image/*" style="display:none;">
-            <label for="file_pos_reparo" class="btn btn-secondary btn-add-photo" style="display: inline-block; cursor: pointer; text-align: center;">
-                <i class="fa-solid fa-camera"></i> Adicionar Fotos
-            </label>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <label for="cam_pos_reparo" class="btn btn-primary btn-add-photo" style="cursor: pointer; padding: 10px 16px; font-size: 12px;">
+                    <i class="fa-solid fa-camera"></i> Tirar Foto (Câmera)
+                </label>
+                <label for="file_pos_reparo" class="btn btn-secondary btn-add-photo" style="cursor: pointer; padding: 10px 16px; font-size: 12px;">
+                    <i class="fa-regular fa-images"></i> Galeria
+                </label>
+            </div>
             <div class="photo-preview-container" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px;"></div>
         </div>
 
@@ -105,16 +129,16 @@
 </div>
 
 <!-- Modal de Assinatura -->
-<div id="signatureModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(1, 51, 32, 0.9); z-index: 9999; justify-content: center; align-items: center; flex-direction: column;">
-    <div style="background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 800px; text-align: center;">
+<div id="signatureModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(1, 51, 32, 0.9); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; padding: 12px; box-sizing: border-box;">
+    <div style="background: white; padding: 16px; border-radius: 8px; width: 100%; max-width: 800px; max-height: 92vh; overflow-y: auto; text-align: center;">
         <h3 style="margin-bottom: 10px;">Assinatura do Cliente</h3>
         <p style="font-size: 12px; color: var(--color-mid); margin-bottom: 15px;">Por favor, assine no quadro abaixo (Gire o celular se necessário).</p>
 
         <div style="border: 2px dashed var(--color-border); background: #f9f9f9; touch-action: none; margin-bottom: 15px;">
-            <canvas id="signatureCanvas" style="width: 100%; height: 250px; cursor: crosshair;"></canvas>
+            <canvas id="signatureCanvas" style="width: 100%; height: 250px; cursor: crosshair; touch-action: none; display: block;"></canvas>
         </div>
 
-        <div style="display: flex; gap: 10px; justify-content: center;">
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
             <button type="button" id="btnSavesignature" class="btn btn-success"><i class="fa-solid fa-check"></i> Salvar</button>
             <button type="button" id="btnClearSignature" class="btn btn-secondary"><i class="fa-solid fa-eraser"></i> Limpar</button>
             <button type="button" id="btnCloseSignature" class="btn btn-danger"><i class="fa-solid fa-times"></i> Fechar</button>
@@ -135,7 +159,7 @@
             <textarea id="motivo_cancelamento_input" class="form-control" rows="4" placeholder="Digite aqui o motivo do cancelamento..." style="width: 100%; resize: vertical;" required></textarea>
         </div>
 
-        <div style="display: flex; gap: 15px; justify-content: flex-end;">
+        <div style="display: flex; gap: 15px; justify-content: flex-end; flex-wrap: wrap;">
             <button type="button" id="btnConfirmCancel" class="btn btn-danger">Confirmar</button>
             <button type="button" id="btnDismissCancel" class="btn btn-secondary">Voltar</button>
         </div>
@@ -203,7 +227,7 @@
             }
 
             for (let file of files) {
-                if (!file.type.startsWith('image/')) continue;
+                if (file.type && !file.type.startsWith('image/')) continue;
 
                 try {
                     let base64 = await compressImage(file);
@@ -406,6 +430,12 @@
     document.getElementById('btnOpenSignature').addEventListener('click', function() {
         modal.style.display = 'flex';
         resizeCanvas();
+    });
+
+    window.addEventListener('resize', function() {
+        if (modal.style.display === 'flex' && !hasDrawn) {
+            resizeCanvas();
+        }
     });
 
     document.getElementById('btnCloseSignature').addEventListener('click', function() {

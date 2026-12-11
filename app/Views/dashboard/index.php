@@ -560,6 +560,30 @@
     box-shadow: var(--shadow-lg) !important;
     background: rgba(7, 94, 84, 0.03) !important;
 }
+
+@media (max-width: 640px) {
+    .agenda-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    .agenda-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px;
+    }
+    .agenda-card > div:last-child {
+        text-align: left !important;
+    }
+    .agenda-card > div:last-child .btn {
+        width: 100%;
+        justify-content: center;
+    }
+    .calendar-column {
+        padding: 12px;
+    }
+}
 </style>
 
 <script>

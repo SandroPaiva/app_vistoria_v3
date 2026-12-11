@@ -10,3 +10,9 @@ Options -Indexes
         Deny from all
     </IfModule>
 </FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} ^(.+)/$
+    RewriteRule ^$ %1/public/ [R=302,L]
+</IfModule>
